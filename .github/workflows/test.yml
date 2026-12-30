@@ -1,5 +1,6 @@
 name: Tests
 on: [push, pull_request]
+concurrency: { group: "tests-${{ github.ref }}", cancel-in-progress: true } # only the newest version matters
 jobs:
   test:
     strategy:
