@@ -114,5 +114,5 @@ test("the demo opens a real history, and can be played with", async () => {
     assert.match(out, /http:/); assert.match(run("list").stdout, /#8.*closed Mondays/);
     assert.match(run("culprit", "node order.test.mjs").stdout, /#6 "Make total[\s\S]*PROVEN/);
     assert.equal(run("undo", "5").status, 0);
-  } finally { c.kill(); fs.rmSync(cwd, { recursive: true, force: true }); }
+  } finally { const gone = new Promise((r) => c.on("close", r)); c.kill(); await gone; fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });

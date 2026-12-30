@@ -117,7 +117,7 @@ test("bytes, modes, links and odd names survive", () => {
   for (const n of names) assert.equal(p.read(n), n);
   assert.equal(p.read("crlf.txt"), "a\r\nb\n");
   assert.deepEqual(fs.readFileSync(p.at("i.bin")), bin);
-  assert.ok(fs.statSync(p.at("run.sh")).mode & 0o100);
+  assert.ok(process.platform === "win32" || fs.statSync(p.at("run.sh")).mode & 0o100);
   assert.equal(fs.readlinkSync(p.at("link")), "run.sh");
 });
 
@@ -192,13 +192,19 @@ test("says so when two agents really can't be told apart", () => {
   assert.equal(p.cli("list").out.match(/another agent/g).length, 2); assert.equal(p.read("a.txt"), "value = four\n");
 });
 
-test("simultaneous hooks do not lose requests", async () => {
-  const p = project({ "a.txt": "a\n" });
-  await Promise.all([..."abcdefgh"].map((s) => new Promise((done) => {
-    const c = spawn("node", [CLI, "hook"], { cwd: p.dir, env: p.env });
-    c.stdin.end(JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: s, prompt: s, cwd: p.dir })); c.on("close", done);
-  })));
-  assert.equal(JSON.parse(p.read(".undothat/requests.json")).requests.length, 8);
+test("simultaneous hooks do not lose requests, even around a lock left by a crash", async () => {
+  for (const crashed of [null, "999999", ""]) {
+    const p = project({ "a.txt": "a\n" }), lock = p.at(".undothat/lock"), said = [];
+    if (crashed !== null) { p.ask("first", () => p.write("a.txt", "b\n")); fs.writeFileSync(lock, crashed); if (!crashed) fs.utimesSync(lock, 1, 1); }
+    await Promise.all([..."abcdefghijkl"].map((s) => new Promise((done) => {
+      const c = spawn("node", [CLI, "hook"], { cwd: p.dir, env: p.env });
+      for (const o of [c.stdout, c.stderr]) o.on("data", (d) => said.push(String(d)));
+      c.stdin.end(JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: s, prompt: s, cwd: p.dir })); c.on("close", done);
+    })));
+    const asks = JSON.parse(p.read(".undothat/requests.json")).requests.map((r) => r.ask).filter((a) => a.length === 1).sort().join("");
+    assert.equal(asks, "abcdefghijkl", said.join("").slice(0, 900)); assert.equal(fs.existsSync(lock), false);
+    assert.deepEqual(fs.readdirSync(p.at(".undothat")).filter((f) => /tmp|old/.test(f)), []);
+  }
 });
 
 test("understands Cursor's events", () => {
