@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UndoThat</title>
+<style>
+:root { --paper: #e4eae8; --ink: #14211e; --soft: #51625d; --rule: #b4c2bd; --code: #f3f7f5; --add: #14694a; --addbg: #cfe8db; --del: #a5321f; --delbg: #f3d6cf; --head: #e8a200;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --paper: #101a18; --ink: #e3ece9; --soft: #93a69f; --rule: #2d3e39; --code: #0b1312; --add: #6fcf9f; --addbg: #12352a; --del: #f08d78; --delbg: #3d1c17; --head: #ffc23d; } }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 14px/1.5 var(--mono); }
+button, input, select { font: inherit; color: inherit; } button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--head); outline-offset: -2px; }
+header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; padding: 12px 28px; border-bottom: 1px solid var(--rule); color: var(--soft); }
+header b { color: var(--ink); overflow-wrap: anywhere; } #total { margin-left: auto; }
+.lamp::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--add); } .lamp.bad { color: var(--del); font-weight: 700; } .lamp.bad::before { background: var(--del); }
+#news { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 10px 28px; background: var(--head); color: #14211e; } #news button { font-weight: 700; text-decoration: underline; padding: 6px 0; }
+main { flex: 1; display: grid; grid-template-columns: minmax(280px, 5fr) 7fr; min-height: 0; } .live main { grid-template-columns: minmax(280px, 3fr) 7fr; }
+.ask { padding: 28px; overflow: auto; }
+.when { color: var(--soft); }
+blockquote { margin: 14px 0 22px; font: 400 clamp(24px, 2.9vw, 42px)/1.18 var(--serif); text-wrap: balance; overflow-wrap: anywhere; } .live blockquote { font-size: clamp(22px, 2.1vw, 31px); }
+blockquote.long { font-size: clamp(18px, 1.5vw, 23px) !important; line-height: 1.3; }
+.undone blockquote { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--del); }
+.fate { color: var(--del); font-weight: 600; }
+.nums span { margin-right: 14px; } .plus { color: var(--add); } .minus { color: var(--del); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; } .acts button { padding: 9px 14px; border: 1px solid var(--ink); font-weight: 700; } .acts button:hover { background: var(--ink); color: var(--paper); } .acts [aria-pressed=true] { background: var(--head) !important; border-color: var(--head); color: #14211e !important; } button:disabled { opacity: .45; cursor: default; }
+ul { list-style: none; margin: 18px 0 0; padding: 0; } li { overflow-wrap: anywhere; padding: 3px 0; border-top: 1px solid var(--rule); }
+#stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--rule); background: var(--code); }
+#views { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; border-bottom: 1px solid var(--rule); padding: 0 16px; } #views button { padding: 10px 12px; border-bottom: 3px solid transparent; } #views [aria-pressed=true] { border-color: var(--head); font-weight: 700; } #runapp { margin-left: auto; } #runapp, #film { text-decoration: underline; } #views button:is(#runapp, #film) { border: 0; } #route { flex: 0 1 180px; min-width: 0; margin-left: 12px; padding: 6px 10px; background: var(--paper); border: 1px solid var(--rule); } #startbox { padding: 26px 28px 8px; } #startbox p { margin: 0 0 14px; max-width: 60ch; } #startbox input { width: 100%; padding: 11px 13px; background: var(--code); border: 1px solid var(--ink); }
+figure { position: relative; } .wait { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; background: var(--code); color: var(--ink); white-space: pre-wrap; overflow: auto; }
+.offer { justify-items: center; gap: 14px; font: 24px/1.3 var(--serif); text-align: center; } .offer p { margin: 0; max-width: 24ch; } .offer button { padding: 11px 18px; border: 1px solid var(--ink); font: 700 14px var(--mono); }
+#views select { max-width: 45%; background: var(--code); border: 0; padding: 8px; }
+.lens { position: absolute; left: 0; pointer-events: none; } .who { position: absolute; left: 16px; bottom: 16px; max-width: min(560px, calc(100% - 32px)); max-height: 70%; overflow: auto; padding: 14px 18px; background: var(--ink); color: var(--paper); border: 2px solid var(--head); pointer-events: none; } .who.open { pointer-events: auto; } .who.high { bottom: auto; top: 16px; }
+.who p { margin: 0; } .who p[style]::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 9px; background: var(--dye); } .who q { display: block; margin: 8px 0; font: 21px/1.25 var(--serif); quotes: none; overflow-wrap: anywhere; } .who .also { margin-top: 8px; opacity: .85; } .who button { text-decoration: underline; font-weight: 700; padding: 6px 0; } .who div { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
+#tape .dye { box-shadow: inset 0 -8px var(--dye); }
+#frames { flex: 1; display: flex; min-height: 0; background: #fff; } figure { flex: 1; margin: 0; display: flex; flex-direction: column; min-width: 0; } figure + figure { border-left: 3px solid var(--head); } figcaption { padding: 6px 14px; background: var(--paper); border-bottom: 1px solid var(--rule); font-weight: 700; } iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+pre { flex: 1; margin: 0; padding: 20px 0; overflow: auto; font: 13px/1.6 var(--mono); tab-size: 2; }
+pre code { display: block; min-width: max-content; } pre i { display: block; font-style: normal; padding: 0 24px; white-space: pre; min-height: 1.6em; }
+i.a { background: var(--addbg); color: var(--add); } i.d { background: var(--delbg); color: var(--del); } i.h { color: var(--soft); } i.f { margin-top: 14px; font-weight: 700; }
+#mix, #tools { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; padding: 8px 28px; border-top: 1px solid var(--rule); } #mix { background: var(--code); }
+#mix output { flex: 1 1 200px; overflow-wrap: anywhere; } #mix button, #tools button { text-decoration: underline; padding: 8px 0; } #tools input { flex: 1 1 220px; min-width: 0; padding: 9px 12px; background: var(--code); border: 1px solid var(--rule); }
+footer { display: flex; align-items: stretch; border-top: 1px solid var(--rule); }
+#play { width: 92px; font-weight: 700; border-right: 1px solid var(--rule); }
+#tape { flex: 1; display: flex; height: 108px; overflow-x: auto; }
+#tape button { flex: 1 0 24px; max-width: 72px; position: relative; padding: 0; }
+#tape button::before { content: ""; position: absolute; inset: 54px 0 auto; border-top: 1px solid var(--rule); }
+#tape s { position: absolute; left: 25%; right: 25%; } s.up { bottom: 54px; background: var(--add); } s.dn { top: 55px; background: var(--del); }
+#tape .undone s { opacity: .3; } #tape button:hover { background: var(--code); }
+#tape .guilty { background: var(--delbg) !important; }
+#tape .kept::before { border-top: 5px solid var(--head) !important; margin-top: -2px; z-index: 1; }
+#tape [aria-current=true]::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 1.5px); width: 3px; background: var(--head); }
+dialog { width: min(780px, 92vw); max-height: 80vh; padding: 0; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); } dialog::backdrop { background: rgb(8 16 14 / .55); }
+#studio { width: min(980px, 94vw, calc((94vh - 130px) * 1.6)); max-height: 94vh; } #studio canvas, #studio video { display: block; width: 100%; aspect-ratio: 8 / 5; } #studio p { margin: 0; padding: 14px 28px 0; } #studio label { margin-right: auto; align-self: center; }
+dialog pre { padding: 24px 28px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 62vh; } dialog div { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 28px; border-top: 1px solid var(--rule); } dialog button { font-weight: 700; text-decoration: underline; padding: 8px 0; }
+#empty { margin: auto; max-width: 46ch; padding: 28px; font: 22px/1.35 var(--serif); }
+@media (max-width: 760px) { body { height: auto; min-height: 100dvh; } footer { position: sticky; bottom: 0; background: var(--paper); } main, .live main { display: block; } .ask { padding: 16px 20px; } #frames, pre { height: 62vh; } #stage { border-left: 0; border-top: 1px solid var(--rule); } header, #mix, #tools, #news { padding-left: 20px; padding-right: 20px; } #total { margin-left: 0; } #tape { height: 78px; } #tape button::before { inset: 39px 0 auto; } s.up { bottom: 39px; } s.dn { top: 40px; } #play { width: 72px; } }
+</style>
+<header><b id="name"></b><span id="lamps"></span><span id="total"></span></header>
+<div id="news" role="status" hidden></div>
+<main id="main"><section class="ask" id="ask" aria-live="polite"></section>
+  <section id="stage"><div id="views" hidden><button id="vpage">Page</button><button id="vxray">X-ray</button><button id="vcompare">Compare</button><button id="vcode">Code</button><select id="pages" aria-label="Which page"></select><input id="route" aria-label="Address in your app" value="/" hidden><button id="runapp">Run my app</button><button id="film">Make a time-lapse</button></div>
+    <div id="frames" hidden></div><pre id="diff" tabindex="0" aria-label="What changed"></pre></section></main>
+<p id="empty" hidden>Nothing recorded yet. Ask your agent to change something, and it will appear here.</p>
+<div id="mix" hidden><output id="say"></output><button id="make" hidden>Build it</button><button id="copy">Copy</button><button id="clear">Clear</button></div>
+<form id="tools" hidden><input id="q" aria-label="Lost text, or a command that fails" placeholder="Lost text, or a command that fails"><button id="find" value="lost">Find lost text</button><button value="culprit">Find what broke it</button><button value="guard" type="submit">Run after every request</button></form>
+<footer id="foot"><button id="play">Play</button><nav id="tape" aria-label="Requests"></nav></footer>
+<dialog id="box"><pre id="told"></pre><div><button id="more" hidden></button><button id="ok">Close</button></div></dialog>
+<dialog id="studio"><canvas id="screen" width="1280" height="800"></canvas><video id="reel" controls playsinline hidden></video><p id="stage-say" role="status"></p><div><label><input type="checkbox" id="credit" checked> Made with UndoThat</label><button id="save" hidden>Save video</button><button id="shut">Close</button></div></dialog>
+<dialog id="starter"><form id="startbox" method="dialog"><p>How do you start your app? UndoThat runs it in a separate copy, and changes the files underneath it as you move through time. Your project isn't touched.</p><input id="command" aria-label="Start command" placeholder="npm run dev"></form><div><button id="nostart">Stop running it</button><button id="cancel">Cancel</button><button id="go">Start</button></div></dialog>
+<script type="module">
+let S = /*DATA*/null;
+const LIVE = !S, KEY = location.hash.slice(1);
+const $ = (id) => document.getElementById(id), n = (x, w) => `${x.toLocaleString()} ${w}${x === 1 ? "" : "s"}`;
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, act, on) => { const b = el("button", text); b.type = "button"; b.onclick = act; if (on != null) b.setAttribute("aria-pressed", on); return b; };
+const api = (at, body) => fetch(`/api/${at}`, { headers: { "x-undothat": KEY }, ...(body && { method: "POST", body: JSON.stringify(body) }) });
+let at = 0, timer = null, view = "page", guilty = null, busy = false;
+const kept = new Set();
+
+function draw() {
+  document.title = LIVE ? `${S.name}, UndoThat` : `The story of ${S.name}`;
+  const sum = (k) => S.steps.reduce((t, s) => t + s[k], 0), most = Math.max(...S.steps.map((s) => Math.max(s.add, s.del)), 1);
+  $("name").textContent = S.name;
+  $("total").textContent = `${n(S.steps.length, S.steps.some((x) => x.git) ? "step" : "request")}, ${n(sum("add"), "line")} added, ${n(sum("del"), "line")} removed, ${S.steps.filter((s) => s.undoneBy).length} undone`;
+  $("lamps").replaceChildren(...(S.checks ?? []).map((c) => { const e = el("span", `${c.command} ${c.ok ? "works" : "is broken"}`, `lamp${c.ok ? "" : " bad"}`); e.style.marginRight = "18px"; return e; }));
+  const bad = (S.checks ?? []).find((c) => !c.ok), news = $("news");
+  news.replaceChildren(); news.hidden = !bad && !S.fix;
+  if (S.fix?.undo) news.append(el("span", `Request ${S.fix.undo} has been taken out in a copy, ready for you to use.`), btn("Use it", () => run("take")));
+  else if (S.fix) news.append(el("span", `A tested fix is ready for ${S.fix.command}. It changes ${S.fix.files.join(", ")}.${S.fix.against ? ` But it takes back most of request ${S.fix.by}.` : ""}`), btn("Take the fix", () => run("take")));
+  else if (bad) news.append(el("span", bad.by ? `Request ${bad.by} broke ${bad.command}.` : `${bad.command} is broken.`), ...(bad.by ? [btn("Show it", () => jump(bad.by)), btn("Undo it", () => run("undo", bad.by))] : []), btn("Heal it in a copy", () => run("heal")));
+  if (bad?.by) guilty = bad.by; else if (LIVE && S.checks.length) guilty = null;
+  $("tape").replaceChildren(...S.steps.map((s, i) => {
+    const b = btn(null, () => { stop(); go(i); }), size = (v) => v ? `${Math.max(4, Math.sqrt(v / most) * 44)}%` : "0";
+    b.setAttribute("aria-label", `Request ${s.id}: ${s.ask}`); b.title = s.ask;
+    const up = el("s", null, "up"), dn = el("s", null, "dn"); up.style.height = size(s.add); dn.style.height = size(s.del);
+    b.append(up, dn); b.classList.toggle("undone", !!s.undoneBy); b.classList.toggle("guilty", s.id === guilty);
+    return b;
+  }));
+  $("empty").hidden = S.steps.length > 0; $("main").hidden = $("foot").hidden = !S.steps.length;
+  $("tools").hidden = !LIVE || !S.steps.length; $("make").hidden = !LIVE;
+  if (LIVE) {
+    $("views").hidden = false; const seeable = S.pages.length || S.start; if (!seeable) view = "code"; for (const v of ["page", "xray", "compare"]) $(`v${v}`).hidden = !seeable; $("film").hidden = !seeable || !S.film || (!S.start && !!S.guess);
+    $("runapp").textContent = S.start ? "Running your app" : "Run my app"; $("route").hidden = !S.start;
+    const p = $("pages"), was = p.value; p.replaceChildren(...S.pages.map((f) => el("option", f))); if (S.pages.includes(was)) p.value = was; p.hidden = S.pages.length < 2 || !!S.start;
+  } else view = "code";
+  mix(); if (S.steps.length) go(at);
+}
+
+function go(i) {
+  at = Math.min(Math.max(i, 0), S.steps.length - 1);
+  const s = S.steps[at], ask = $("ask");
+  ask.className = `ask${s.undoneBy ? " undone" : ""}`;
+  const nums = el("div", null, "nums"); nums.append(el("span", `+${s.add}`, "plus"), el("span", `-${s.del}`, "minus"));
+  const files = el("ul"); s.files.slice(0, 40).forEach((f) => files.append(el("li", f))); if (s.files.length > 40) files.append(el("li", `and ${s.files.length - 40} more`));
+  const acts = el("div", null, "acts"), pick = btn(kept.has(s.id) ? "In your remix" : "Add to remix", () => { stop(); kept.has(s.id) ? kept.delete(s.id) : kept.add(s.id); mix(); go(at); $("pick").focus(); }, kept.has(s.id));
+  pick.id = "pick";
+  if (LIVE) {
+    const u = btn(s.undoneBy ? "Bring it back" : "Undo only this", () => run(s.undoneBy ? "redo" : "undo", s.id)); u.id = "undo";
+    acts.append(u, btn("Go back to here", () => run("back", s.id)));
+  }
+  acts.append(pick);
+  ask.replaceChildren(el("div", `${s.git ? "Commit" : "Request"} ${s.id}, ${new Date(s.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`, "when"), el("blockquote", s.ask, s.ask.length > 140 ? "long" : ""),
+    ...(s.undoneBy ? [el("p", `Undone by request ${s.undoneBy}`, "fate")] : []), nums, acts, files);
+  const code = el("code"); let head = false;
+  for (const l of s.diff) {
+    if (l.startsWith("diff --git")) { head = true; code.append(el("i", l.slice(l.lastIndexOf(" b/") + 3), "f")); continue; }
+    if (l.startsWith("@@")) { head = false; code.append(el("i", l.replace(/^@@ .*? @@ ?/, "··· "), "h")); continue; }
+    if (!head) code.append(el("i", l, l[0] === "+" ? "a" : l[0] === "-" ? "d" : "")); else if (l.startsWith("Binary")) code.append(el("i", "binary file", "h"));
+  }
+  if (s.more) code.append(el("i", `${s.more} more lines not shown`, "h"));
+  $("diff").replaceChildren(code); $("diff").scrollTo(0, 0); ask.scrollTo(0, 0);
+  [...$("tape").children].forEach((b, j) => b.setAttribute("aria-current", j === at));
+  const b = $("tape").children[at], t = $("tape"); t.scrollLeft = b.offsetLeft - t.offsetLeft - t.clientWidth / 2;
+  look();
+}
+
+const alone = new Map(); // can a request be left out without its neighbours?
+async function look() {
+  const s = S.steps[at], code = view === "code" || !LIVE;
+  $("diff").hidden = !code; $("frames").hidden = code;
+  for (const v of ["page", "xray", "compare", "code"]) $(`v${v}`).setAttribute("aria-pressed", v === view);
+  colours();
+  if (code) return;
+  if (!S.start && S.guess) return $("frames").replaceChildren(offer());
+  const ask = `${s.id}:${S.version}`;
+  if (view === "compare" && !s.undoneBy && !alone.has(ask)) { alone.set(ask, (await (await api(`alone/${s.id}`)).text()) === "true"); if (S.steps[at] !== s || view !== "compare") return; }
+  const newest = S.steps.at(-1), page = $("pages").value || S.pages[0];
+  const want = view === "page" || view === "xray" ? [["a" + s.id]] : s.undoneBy || !alone.get(ask) ? [["b" + s.id, "Before it"], ["a" + s.id, "After it"]] : [["a" + newest.id, "Your project now"], ["x" + s.id, `Without request ${s.id}`]];
+  const box = $("frames");
+  if (box.children.length !== want.length || view === "compare" !== !!box.querySelector("figcaption")) box.replaceChildren(...want.map(([, label]) => { const f = el("figure"); if (label) f.append(el("figcaption", label)); const i = el("iframe"); i.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms"); i.title = label ?? "The page at this moment"; f.append(i); return f; }));
+  if (view === "xray") lens(box.children[0], s.id); else if (X) X = X.canvas.remove();
+  if (S.start) return want.forEach(([k, label], i) => app(box.children[i], "ab"[i], k, label));
+  want.forEach(([k, label], i) => { const f = box.children[i], src = `${S.views}${k}/${page.split("/").map(encodeURIComponent).join("/")}${view === "xray" ? "?xray" : ""}`; if (label) f.querySelector("figcaption").textContent = label; const frame = f.querySelector("iframe"); if (frame.dataset.src !== src) { frame.dataset.src = src; frame.src = src; } });
+}
+const offer = () => { const f = el("figure"), d = el("div", null, "wait offer"); d.append(el("p", "This project is an app, so it has to run before you can see it."), btn("Run my app", () => $("runapp").click())); f.append(d); return f; };
+// The user's own app, running in a copy that follows the timeline.
+async function app(figure, slot, key, label) {
+  if (label) figure.querySelector("figcaption").textContent = label;
+  const seeing = view === "xray", full = seeing ? `${key}+` : key;
+  if (figure.dataset.key === full) return;
+  figure.dataset.key = full;
+  const frame = figure.querySelector("iframe"), note = figure.querySelector(".wait") ?? figure.appendChild(el("div", null, "wait"));
+  const slow = setTimeout(() => { note.hidden = false; note.textContent = "Starting your app at this moment…"; }, frame.src ? 900 : 0);
+  let r;
+  try { r = await (await api("run", { action: "show", args: [slot, key, ...(seeing ? ["xray"] : [])] })).json(); } catch { r = { text: "The time machine has stopped. Start it again with: undothat live" }; }
+  clearTimeout(slow);
+  if (figure.dataset.key !== full || (r.ok && !r.url)) return;
+  note.hidden = !!r.ok;
+  if (!r.ok) { note.textContent = r.text; return; }
+  frame.src = new URL($("route").value || "/", r.url).href;
+}
+const again = () => { for (const f of $("frames").children) delete f.dataset.key; look(); };
+$("route").onchange = again;
+$("runapp").onclick = () => { $("command").value = S.start ?? S.guess ?? ""; $("nostart").hidden = !S.start; $("starter").showModal(); };
+const setStart = async (command) => { $("starter").close(); await api("run", { action: "start", args: [command] }); $("frames").replaceChildren(); view = command ? "page" : view; await refresh(); };
+$("go").onclick = () => $("command").value.trim() ? setStart($("command").value.trim()) : $("command").focus();
+$("startbox").onsubmit = (e) => { e.preventDefault(); $("go").click(); };
+$("nostart").onclick = () => setStart(""); $("cancel").onclick = () => $("starter").close();
+
+// ---------- X-ray: the page, painted by who made each part ----------
+let X = null;
+const hue = (id, a = 1) => { const i = S.steps.findIndex((s) => s.id === id); return i < 0 ? `rgb(120 130 128 / ${a})` : `hsl(${(i * 137.5 + 38) % 360} 82% 52% / ${a})`; };
+const colours = () => [...$("tape").children].forEach((b, i) => { b.classList.toggle("dye", view === "xray"); b.style.setProperty("--dye", hue(S.steps[i].id)); });
+function lens(figure, id) {
+  const frame = figure.querySelector("iframe");
+  if (X?.frame !== frame) { X?.canvas.remove(); const canvas = el("canvas", null, "lens"), card = el("div", null, "who"); card.setAttribute("aria-live", "polite"); X = { frame, canvas, card, items: [], boxes: [], who: [], over: -1, picked: -1 }; figure.append(canvas, card); new ResizeObserver(paintLens).observe(frame); }
+  if (X.id !== id) { Object.assign(X, { id, items: [], boxes: [], who: [], over: -1, picked: -1 }); describe(); paintLens(); }
+}
+addEventListener("message", async (e) => { // from inside the page, so nothing in it is trusted: it is only looked up and shown as text
+  if (!X || e.source !== X.frame.contentWindow || e.data?.xray !== 1) return;
+  const m = e.data, mine = X;
+  if (Array.isArray(m.boxes)) X.boxes = m.boxes;
+  if (Array.isArray(m.items)) {
+    const id = X.id, sign = `${id}${JSON.stringify(m.items)}`; X.items = m.items;
+    if (sign !== X.sign || !X.who.length) { X.sign = sign; const a = await api("xray", { id, items: m.items }); if (X !== mine || X.id !== id || X.sign !== sign) return; X.who = a.ok ? await a.json() : []; if (X.picked >= m.items.length) X.picked = -1; describe(); }
+  }
+  if (Number.isInteger(m.over)) { X.over = m.over; describe(); }
+  if (Number.isInteger(m.pick)) { X.picked = X.picked === m.pick ? -1 : m.pick; describe(); }
+  paintLens();
+});
+function paintLens() {
+  if (!X) return;
+  const c = X.canvas, f = X.frame, k = devicePixelRatio || 1, g = c.getContext("2d"), on = X.picked >= 0 ? X.picked : X.over, lit = X.who[on]?.id;
+  c.style.top = `${f.offsetTop}px`; c.width = f.clientWidth * k; c.height = f.clientHeight * k; c.style.width = `${f.clientWidth}px`; c.style.height = `${f.clientHeight}px`; g.scale(k, k);
+  const tags = [];
+  X.who.forEach((w, i) => { // inner parts replace what is under them, so colours never blend into mud
+    const b = X.boxes[i]; if (!w || !b || w.id == null) return;
+    g.clearRect(...b); g.fillStyle = hue(w.id, on < 0 ? 0.38 : w.id === lit ? 0.5 : 0.1); g.fillRect(...b);
+    if (X.who[X.items[i].up]?.id !== w.id && b[2] > 40 && b[3] > 16) tags.push([w.id, b]);
+  });
+  g.font = "700 12px ui-monospace, Menlo, Consolas, monospace"; g.textBaseline = "middle";
+  const taken = [];
+  const top = (x, y) => X.boxes.findLastIndex((b, i) => X.who[i]?.id != null && x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]);
+  for (const [id, b] of tags) if (id && (on < 0 || id === lit)) {
+    const t = `#${id}`, w = g.measureText(t).width + 10, x = Math.max(b[0], 0), end = Math.min(b[1] + b[3], f.clientHeight) - 14; let y = Math.max(b[1], 0);
+    while (y < end && X.who[top(x + 5, y + 9)]?.id !== id) y += 12; // sit on a spot that is really its own
+    if (y >= end || taken.some(([p, q]) => Math.abs(p - x) < 34 && Math.abs(q - y) < 20)) continue; taken.push([x, y]); g.fillStyle = hue(id); g.fillRect(x, y, w, 18); g.fillStyle = "#0b1312"; g.fillText(t, x + 5, y + 9.5); }
+  if (on >= 0 && X.boxes[on]) { g.strokeStyle = "#0b1312"; g.lineWidth = 4; g.strokeRect(...X.boxes[on]); g.strokeStyle = hue(lit); g.lineWidth = 2; g.strokeRect(...X.boxes[on]); }
+}
+function describe() {
+  const i = X.picked >= 0 ? X.picked : X.over, w = X.who[i], it = X.items[i], step = (id) => S.steps.find((s) => s.id === id);
+  X.card.classList.toggle("open", X.picked >= 0);
+  if (!w || !it) return X.card.replaceChildren(el("p", X.items.length && X.who.length ? "Point at anything to see which request made it. Click it to keep it." : "Looking at who made what…"));
+  const s = step(w.id), kids = [];
+  const line = el("p", w.id == null ? "I can't tell where this part comes from." : !w.id ? "Not from a request: it was there before, or you changed it yourself." : `${w.part ? "Part of something from" : w.guess ? "Probably" : "Made by"} request ${w.id}${w.where ? `, ${w.where}` : ""}`); line.style.setProperty("--dye", hue(w.id));
+  kids.push(line); const short = (t) => (t.length > 110 ? `${t.slice(0, 108)}…` : t); if (s) kids.push(el("q", short(s.ask)));
+  const b = X.boxes[i]; X.card.classList.toggle("high", Boolean(b) && b[1] + b[3] / 2 > X.frame.clientHeight / 2);
+  for (const x of [...(w.changed ? [{ id: w.changed, how: "Changed by" }] : []), ...w.styled.slice(-3)]) if (step(x.id)) { const p = el("p", `${x.how ?? "Styled by"} request ${x.id}: ${short(step(x.id).ask)}`, "also"); p.style.setProperty("--dye", hue(x.id)); if (X.picked >= 0) p.append(" ", btn("Undo that", () => run("undo", x.id))); kids.push(p); }
+  if (X.picked >= 0) { const d = el("div"); if (s && !s.undoneBy) d.append(btn("Undo this request", () => run("undo", s.id))); if (s) d.append(btn("See its code", () => { view = "code"; jump(s.id); })); d.append(btn("Close", () => { X.picked = -1; describe(); paintLens(); })); kids.push(d); }
+  X.card.replaceChildren(...kids);
+}
+
+// A time-lapse: a picture of every moment, joined into a video by the browser itself.
+const TALL = 640; // the part of the page that fits in the video
+const paint = (g, pic, y) => { const h = Math.min(TALL, pic.height - y); if (h > 0) g.drawImage(pic, 0, y, pic.width, h, 0, 0, 1280, (h * 1280) / pic.width); };
+// Where on the page did something change? Compares small copies of both pictures, row by row.
+function whereChanged(a, b) {
+  const w = 160, k = b.width / w, h = Math.ceil(Math.max(a.height, b.height) / k), look = (p) => { const c = new OffscreenCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(p, 0, 0, w, p.height / k); return g.getImageData(0, 0, w, h).data; };
+  const x = look(a), y = look(b), rows = [];
+  for (let r = 0; r < h; r++) { let n = 0; for (let i = r * w * 4; i < (r + 1) * w * 4; i += 4) if (Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]) + Math.abs(x[i + 3] - y[i + 3]) > 36) n++; rows.push(n); }
+  const hit = rows.flatMap((n, r) => (n > 1 ? [r] : []));
+  if (!hit.length) return null;
+  if (hit.length > h * 0.5) return 0; // everything changed, so start at the top
+  const from = hit[0] * k, to = hit.at(-1) * k, most = Math.max(b.height - TALL, 0);
+  return Math.round(Math.min(Math.max(to - from > TALL ? from - 60 : (from + to) / 2 - TALL / 2, 0), most));
+}
+let filming = 0;
+async function film() {
+  const mine = ++filming, screen = $("screen"), g = screen.getContext("2d"), W = 1280, H = 800, TOP = 640;
+  const say = (t) => { $("stage-say").textContent = t; }, on = () => mine === filming && $("studio").open;
+  const steps = S.steps.filter((s) => !s.undoneBy && !/^(undo #|redo #|go back to |take the fix)/.test(s.ask)).slice(-24);
+  $("reel").hidden = $("save").hidden = true; screen.hidden = false; $("credit").disabled = true;
+  if (!$("studio").open) $("studio").showModal();
+  const wrap = (text, width, most) => { const lines = []; let l = ""; for (const w of text.replace(/\s+/g, " ").split(" ")) { if (l && g.measureText(`${l} ${w}`).width > width) { lines.push(l); l = w; } else l = l ? `${l} ${w}` : w; } lines.push(l); return lines.length > most ? [...lines.slice(0, most - 1), `${lines[most - 1]}…`] : lines; };
+  const card = (big, small) => { g.fillStyle = "#17130a"; g.fillRect(0, 0, W, H); g.fillStyle = "#ffc42e"; g.font = "600 74px Georgia, serif"; g.textAlign = "center"; const l = wrap(big, 1080, 3); l.forEach((t, i) => g.fillText(t, W / 2, H / 2 - 20 + (i - (l.length - 1) / 2) * 84)); g.fillStyle = "#fffdf6"; g.font = "28px Georgia, serif"; g.fillText(small, W / 2, H / 2 + 60 + (l.length - 1) * 42); };
+  card(S.name, "Taking pictures of every moment"); say("");
+  const shots = [];
+  for (const s of steps) {
+    say(`Taking picture ${shots.length + 1} of ${steps.length}…`);
+    const a = await fetch(`/api/picture?id=${s.id}&at=${encodeURIComponent(S.start ? $("route").value || "/" : $("pages").value || S.pages[0])}`, { method: "POST", headers: { "x-undothat": KEY } });
+    if (!on()) return;
+    if (!a.ok) { say(await a.text()); $("credit").disabled = false; return; }
+    const pic = await createImageBitmap(await a.blob()), last = shots.at(-1), y = last ? whereChanged(last.pic, pic) : 0;
+    if (y === null) continue; // it looks the same
+    shots.push({ s, pic, y, at: steps.indexOf(s) + 1 });
+    g.fillStyle = "#17130a"; g.fillRect(0, 0, W, TOP); paint(g, pic, y);
+  }
+  if (S.start) again(); // the camera moved the running app through time, so put the view behind this back
+  const type = ["video/mp4;codecs=avc1.42E01F", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+  const parts = [], rec = new MediaRecorder(screen.captureStream(30), { mimeType: type, videoBitsPerSecond: 6e6 });
+  rec.ondataavailable = (e) => parts.push(e.data);
+  // Each shot: glide the old page to where the change will be, reveal it, then stay a moment.
+  const HOLD = shots.length > 14 ? 1200 : 1800, FADE = 420, INTRO = 1700, OUTRO = 2300;
+  let clock = INTRO;
+  for (const [i, x] of shots.entries()) { x.from = i ? shots[i - 1].y : 0; x.glide = i && Math.abs(x.y - x.from) > 4 ? 650 : 0; x.begin = clock; clock += x.glide + HOLD; }
+  const total = clock + OUTRO;
+  const credit = $("credit").checked, lines = steps.reduce((t, s) => t + s.add, 0), begun = performance.now();
+  rec.start(500);
+  await new Promise((done) => {
+    // A timer, not animation frames: it keeps going when the tab is in the background.
+    const tick = setInterval(() => {
+      const t = performance.now() - begun;
+      if (!on() || t >= total) { clearInterval(tick); done(); return; }
+      if (t < INTRO) return card(S.name, steps.every((x) => x.git) ? n(steps.length, "commit") : steps.some((x) => x.git) ? n(steps.length, "step") : `${n(steps.length, "request")} to an AI`);
+      if (t >= total - OUTRO) return card(`${n(steps.length, steps.some((x) => x.git) ? "step" : "request")}. ${n(lines, "line")}.`, credit ? "Made with UndoThat" : S.name);
+      const i = shots.findLastIndex((x) => t >= x.begin), x = shots[i], into = t - x.begin, ease = (v) => (v < 0.5 ? 4 * v ** 3 : 1 - (2 - 2 * v) ** 3 / 2);
+      const glide = x.glide ? ease(Math.min(into / x.glide, 1)) : 1, p = Math.min(Math.max((into - x.glide) / FADE, 0), 1), wipe = W * ease(p);
+      g.fillStyle = "#17130a"; g.fillRect(0, 0, W, TOP);
+      if (i && p < 1) paint(g, shots[i - 1].pic, x.from + (x.y - x.from) * glide);
+      if (p > 0 || !i) { g.save(); g.beginPath(); g.rect(0, 0, i ? wipe : W, TOP); g.clip(); g.fillRect(0, 0, W, TOP); paint(g, x.pic, x.y); g.restore(); }
+      if (i && p > 0 && p < 1) { g.fillStyle = "#ffc42e"; g.fillRect(wipe - 4, 0, 8, TOP); }
+      g.fillStyle = "#17130a"; g.fillRect(0, TOP, W, H - TOP); g.fillStyle = "#ffc42e"; g.fillRect(0, TOP, (W * (t - INTRO)) / (total - INTRO - OUTRO), 6);
+      g.textAlign = "left"; g.fillStyle = "#fffdf6"; g.font = "36px Georgia, serif"; const l = wrap(x.s.ask, 1130, 3); l.forEach((word, k) => g.fillText(word, 44, TOP + 88 + (k - (l.length - 1) / 2) * 44));
+      g.textAlign = "right"; g.fillStyle = "#ffc42e"; g.font = "600 28px Georgia, serif"; g.fillText(`${x.at}/${steps.length}`, W - 36, TOP + 86);
+      say(`Recording… ${Math.ceil((total - t) / 1000)} seconds left`);
+    }, 1000 / 30);
+  });
+  await new Promise((done) => { rec.onstop = done; rec.stop(); });
+  if (!on()) return;
+  const url = URL.createObjectURL(new Blob(parts, { type })), end = type.includes("mp4") ? "mp4" : "webm";
+  $("reel").src = url; $("reel").hidden = false; screen.hidden = true; $("save").hidden = false; $("credit").disabled = false;
+  $("save").onclick = () => { const a = el("a"); a.href = url; a.download = `${S.name}-timelapse.${end}`; a.click(); };
+  say("It shows your requests and your pages, so watch it before you share it.");
+}
+$("film").onclick = () => { stop(); film().catch((e) => { $("stage-say").textContent = `The time-lapse failed: ${e.message}`; $("credit").disabled = false; }); };
+$("credit").onchange = () => film().catch(() => {}); $("shut").onclick = () => { $("studio").close(); $("reel").removeAttribute("src"); };
+
+for (const v of ["page", "xray", "compare", "code"]) $(`v${v}`).onclick = () => { view = v; look(); };
+$("pages").onchange = look;
+
+function mix() {
+  const ids = [...kept].sort((a, b) => a - b);
+  $("mix").hidden = !ids.length; $("copy").textContent = "Copy";
+  $("say").textContent = LIVE ? `Your remix: ${ids.join(", ")}` : `Tell your agent: remix request${ids.length > 1 ? "s" : ""} ${ids.join(", ")}`;
+  $("copy").hidden = LIVE;
+  S.steps.forEach((s, i) => $("tape").children[i]?.classList.toggle("kept", kept.has(s.id)));
+}
+$("clear").onclick = () => { kept.clear(); mix(); go(at); };
+$("make").onclick = () => run("remix", ...[...kept].sort((a, b) => a - b));
+$("copy").onclick = async () => {
+  const text = $("say").textContent.replace("Tell your agent: ", "");
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; } catch { getSelection().selectAllChildren($("say")); $("copy").textContent = "Selected, now copy it"; }
+};
+const jump = (id) => { const i = S.steps.findIndex((s) => s.id === id); if (i >= 0) { stop(); go(i); } };
+function tell(text, label, act) { $("told").textContent = text; $("more").hidden = !label; $("more").textContent = label ?? ""; $("more").onclick = () => { $("box").close(); act(); }; if (!$("box").open) $("box").showModal(); }
+$("ok").onclick = () => $("box").close();
+
+const WAIT = { culprit: "Trying old versions of your project to find where it broke…", untangle: "An agent is taking it out in a separate copy. This can take a minute…", heal: "An agent is fixing it in a separate copy. This can take a few minutes…", guard: "Checking that it passes now…" };
+async function run(action, ...args) {
+  if (busy) return;
+  busy = true; stop();
+  if (WAIT[action]) tell(WAIT[action]);
+  let r;
+  try { const a = await api("run", { action, args }); r = a.ok ? await a.json() : { text: await a.text() }; } catch { r = { text: "The time machine has stopped. Start it again with: undothat live" }; }
+  busy = false;
+  if (action === "culprit" && r.ok) { const m = r.text.match(/broke here:\n {2}#(\d+)/); guilty = m ? Number(m[1]) : null; }
+  await refresh(["undo", "redo", "back", "take"].includes(action) && r.ok);
+  if (action === "culprit" && guilty) { jump(guilty); const part = r.text.match(/--only (.+)$/m)?.[1].match(/"(?:[^"\\]|\\.)*"|\S+/g).map((f) => (f[0] === '"' ? JSON.parse(f) : f)); return tell(r.text, r.text.includes("PROVEN") ? (part ? "Undo only that change" : "Undo only that request") : null, () => run("undo", guilty, ...(part ?? []))); }
+  if (action === "heal" && S.fix) return tell(r.text, "Take the fix", () => run("take"));
+  if (action === "untangle" && S.fix?.undo) return tell(r.text, "Use it", () => run("take"));
+  if (action === "undo" && /untangle \d+/.test(r.text)) return tell(r.text.replace(/Ask your agent[^]*$/, "An agent can take it apart in a separate copy, on your plan. You see the result before anything changes."), "Let an agent untangle it", () => run("untangle", args[0]));
+  tell(r.text);
+}
+$("tools").onsubmit = (e) => { e.preventDefault(); const q = $("q").value.trim(); q ? run(e.submitter?.value ?? "lost", q) : $("q").focus(); };
+
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+$("play").onclick = () => {
+  if (timer) return stop();
+  if (at === S.steps.length - 1) go(0);
+  $("play").textContent = "Pause";
+  timer = setInterval(() => at < S.steps.length - 1 ? go(at + 1) : stop(), 2200);
+};
+addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && S?.steps.length && !$("box").open && !$("starter").open && !$("studio").open && !/^(INPUT|SELECT)$/.test(e.target.tagName) && e.target !== $("diff")) { e.preventDefault(); stop(); go(at + d); } });
+
+async function refresh(toEnd) {
+  const a = await api("state");
+  if (!a.ok) throw new Error(await a.text());
+  const follow = toEnd || !S || at === S.steps.length - 1, id = S?.steps[at]?.id;
+  S = await a.json();
+  at = follow ? Math.max(S.steps.length - 1, 0) : Math.max(S.steps.findIndex((s) => s.id === id), 0);
+  draw();
+}
+if (LIVE) {
+  document.body.classList.add("live");
+  try { await refresh(); } catch (e) { $("empty").hidden = false; $("empty").textContent = e.message; $("main").hidden = $("foot").hidden = true; }
+  setInterval(async () => { if (busy || document.hidden || !S) return; try { const v = await api("version"); if (v.ok && await v.text() !== S.version) await refresh(); } catch { /* stopped */ } }, 1500);
+} else draw();
+</script>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UndoThat</title>
+<meta name="claude:search" content="Landing page for UndoThat, a free add-on for AI coding agents that remembers every request and can undo any single one. Visitors drag through the real history of a small bakery website and take one request out of it. Bold yellow page with black serif headlines, a playable timeline, a demo film, test results and install steps.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:wght@500;700&family=Instrument+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffc42e;--ink:#17130a;--cut:#c22f13;--white:#fffdf6;--live:#12693f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sun);color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+h1,h2,h3,q{font-family:"Libre Caslon Condensed","Iowan Old Style",Georgia,serif;font-weight:700;line-height:1.03;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6.4vw,86px);letter-spacing:-.015em}h2{font-size:clamp(34px,4.4vw,56px)}h3{font-size:28px}
+p{max-width:62ch;margin:.7em 0}a{color:inherit;font-weight:700}
+nav{display:flex;gap:8px 28px;align-items:center;padding-block:18px;flex-wrap:wrap}nav b{font:700 27px "Libre Caslon Condensed",Georgia,serif;margin-right:auto}nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+button{font:700 16px "Instrument Sans",system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--ink);min-height:46px;padding:0 18px;cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--sun)}:focus-visible{outline:3px solid var(--cut);outline-offset:3px}
+.top{display:grid;grid-template-columns:7fr 4fr;gap:20px 48px;align-items:end;padding-block:18px 30px}.top p{margin:0;font-size:19px}
+#player{background:var(--ink);color:var(--white)}
+.play{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);max-width:1240px;margin:auto}
+#shot{display:block;width:100%;aspect-ratio:112/70;object-fit:cover;object-position:top;background:#222}
+.side{padding:clamp(18px,2.6vw,36px);display:flex;flex-direction:column;gap:16px}.side q{quotes:none;font-weight:500;font-size:clamp(25px,2.7vw,37px);line-height:1.12}.side q.out{text-decoration:line-through;text-decoration-color:#ff6a4d;text-decoration-thickness:3px}
+#lamp::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#46c98a;margin-right:9px}#lamp.bad{color:#ff8a70;font-weight:700}#lamp.bad::before{background:#ff6a4d}
+.side button{border-color:var(--sun);color:var(--sun);align-self:start}.side button:hover{background:var(--sun);color:var(--ink)}#say{min-height:3.1em;margin:0;color:#e9dfc4}
+.tape{display:grid;grid-template-columns:repeat(7,1fr);max-width:1240px;margin:auto;border-top:1px solid #4b4331}
+.tape button{border:0;border-right:1px solid #4b4331;height:104px;padding:0;position:relative;color:var(--white)}.tape button:last-child{border:0}.tape button:hover{background:#2c2616}.tape i{position:absolute;left:32%;right:32%}.tape .u{bottom:50%;background:#46c98a}.tape .d{top:50%;background:#ff6a4d}.tape .gone i{opacity:.25}
+.tape [aria-current=true]{background:#2c2616!important}.tape [aria-current=true]::after{content:"";position:absolute;inset:0 auto 0 calc(50% - 2px);width:4px;background:var(--sun)}
+.hint{padding-block:14px 0;margin:0 auto;max-width:1240px}
+section{padding-block:clamp(56px,8vw,104px)}
+.asks{display:grid;margin-top:34px}.asks div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:6px 40px;padding-block:20px;border-top:2px solid var(--ink);align-items:baseline}.asks q{quotes:none;font-size:clamp(26px,2.9vw,38px)}.asks p{margin:0}
+.dark{background:var(--ink);color:var(--white)}.dark h2{color:var(--sun)}video{display:block;width:100%;margin-top:32px;background:#000}
+.duel{display:grid;grid-template-columns:1fr 1fr;margin-top:34px;color:var(--white)}.duel div{padding:clamp(20px,3vw,40px);background:var(--cut)}.duel div+div{background:var(--live)}.duel strong{display:block;font:700 clamp(66px,11vw,150px)/.9 "Libre Caslon Condensed",Georgia,serif}.duel span{font-size:19px;font-weight:600}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 44px;margin-top:44px}.three p{margin:.5em 0 0}
+.white{background:var(--white)}.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:34px 64px;align-items:start}
+pre{margin:18px 0;background:var(--ink);color:#ffe9b0;padding:20px;font:15px/1.65 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}pre b{color:#ff8a70}.bar{display:flex;justify-content:space-between;align-items:center;gap:16px}
+dl{margin:0}dt{font-weight:700;margin-top:18px}dd{margin:4px 0 0}footer{padding-block:30px;border-top:2px solid var(--ink)}
+@media(max-width:860px){.top,.play,.split,.three{grid-template-columns:minmax(0,1fr)}.asks div{grid-template-columns:minmax(0,1fr)}.duel{grid-template-columns:minmax(0,1fr)}.tape button{height:76px}#say{min-height:0}}
+</style>
+</head>
+<body>
+<div class="w"><nav><b>UndoThat</b><a href="#ask">What you can say</a><a href="#proof">Does it work?</a><a href="#install">Try it</a></nav>
+<div class="top"><h1>Undo one thing your AI did. Keep the rest.</h1><p>UndoThat remembers every request you make to your coding agent. Take one back tomorrow, in a new chat, even if you never saved.</p></div></div>
+<div id="player">
+  <div class="play"><img id="shot" src="media/a8.webp" alt="The bakery website"><div class="side"><span id="lamp"></span><q id="words"></q><button id="cut">Undo only this</button><p id="say" role="status"></p></div></div>
+  <div class="tape" id="tape"></div>
+</div>
+<p class="w hint">This is a real history. An AI built this bakery site in seven requests, and one of them broke its tests. Click through them.</p>
+
+<section id="ask"><div class="w"><h2>You just say it</h2><div class="asks" id="asks"></div></div></section>
+
+<section class="dark"><div class="w"><h2>Point at it. See who asked.</h2><p>Press X-ray and your running app is painted by request. Point at any part to read the request that made it, in your own words. Click to undo it. In four apps it had never seen, it was right for 136 of 140 parts.</p><video controls playsinline preload="metadata" src="media/xray.mp4" poster="media/xray.webp"></video></div></section>
+<section class="dark"><div class="w"><h2>Watch it work</h2><p>The real product: find the request that broke the site, undo only that one, travel through a running React app, and turn it all into a video.</p><video controls playsinline preload="metadata" src="media/demo.mp4" poster="media/poster.webp"></video></div></section>
+
+<section class="white"><div class="w split"><div><h2>Turn it into a time-lapse</h2><p>One click makes a video of your project being built, request by request, in your own words. It glides to whatever changed.</p><p>This one was made by the button, in under half a minute, with the Chrome already on the computer.</p></div><video style="margin-top:0" controls muted loop playsinline preload="metadata" src="media/timelapse.mp4" poster="media/a2.webp"></video></div></section>
+
+<section id="proof"><div class="w"><h2>The next morning, your agent has forgotten</h2><p>We had agents make four changes to a small project that was never committed, then asked them in a new chat to undo two and keep the others.</p>
+<div class="duel"><div><strong>0 of 10</strong><span>got it right without UndoThat</span></div><div><strong>10 of 10</strong><span>got it right with UndoThat</span></div></div>
+<p>Five runs each on Claude Haiku and Opus, and the script is in the project so you can repeat it. In the same chat, a plain agent usually manages by itself, because it still remembers. If you had committed every step to git, it could look there too.</p>
+<div class="three"><div><h3>Real projects</h3><p>We hid a bug inside 25 real commits of Express, Flask and Click. It named the right change in all three, in about 10 seconds, using each project's own tests.</p></div><div><h3>It understands people</h3><p>Questions it had never seen, typed the way people type, from "remove that dark thing u did" to "dark theme hata do, baaki sab rehne do". Right in 21 of 24 first attempts.</p></div><div><h3>It won't fake a fix</h3><p>Heal can't edit your tests to make them pass. If your test and your request contradict each other, it says so and lets you choose.</p></div></div></div></section>
+
+<section id="install" class="white"><div class="w split"><div><h2>Try it in one minute</h2><p>Needs Node 18 and git 2.40. No agent, no setup. This opens the bakery site and its real history in your browser.</p><div class="bar"><b>In any folder</b><button id="copy">Copy</button></div><pre id="cmd">git clone https://github.com/Siddardha-CH/undothat
+node undothat/undothat.mjs demo</pre><h3>Then add it to your project</h3><p>In your project folder, run <code>install</code> the same way and restart your agent. Your last 50 commits come along, so you can look back right away.</p></div>
+<dl><dt>Does it work with my framework?</dt><dd>Undo, Culprit and the rest work with any files. Live runs your app with the command you give it. Tried with React and Vite, Next.js, Flask, Django and a plain Node server.</dd><dt>Which agents?</dt><dd>Claude Code, tested with live agents. Codex, tested with the real program and a simulated model. Cursor is set up but not yet tried.</dd><dt>Does my code leave my computer?</dt><dd>UndoThat itself sends nothing anywhere. Snapshots stay in your project, separate from your git. Heal asks your own agent for a fix, on your plan.</dd><dt>What about secrets?</dt><dd>Files git ignores, and usual secret files such as .env, are never saved. That also means they can't be undone.</dd><dt>What can't it undo?</dt><dd>Anything outside your files: pushed commits, databases, deployments.</dd><dt>Will it slow me down?</dt><dd>About a tenth of a second per request in the projects we tried. Checks you turn on take as long as they take.</dd></dl></div></section>
+<footer><div class="w">Free and open source, MIT license.</div></footer>
+<script>
+{
+const steps=[{"id": 1, "ask": "Build a one-page site for the bakery from copy.txt: index.html and style.css. Keep it plain for now: headline, intro, hours.", "add": 74, "del": 0}, {"id": 2, "ask": "Make it feel warm and hand-made, like a bakery at 4am. Big serif headline.", "add": 155, "del": 21}, {"id": 3, "ask": "Add an order form: sourdough £4.50, rye £5, cinnamon bun £2.20. Put the maths in order.js as total(), with a test I can run with node order.test.mjs.", "add": 203, "del": 0}, {"id": 5, "ask": "Try a dark night theme for the whole page.", "add": 7, "del": 6}, {"id": 6, "ask": "Make total() in order.js return a finished price like £12.50 instead of a bare number. Only touch order.js.", "add": 3, "del": 3}, {"id": 7, "ask": "Add a footer with the address.", "add": 21, "del": 0}, {"id": 8, "ask": "Add a notice at the very top: closed Mondays and Tuesdays.", "add": 10, "del": 0}];
+const shots={1:'a1',2:'a2',3:'a3',5:'a5',6:'a5',7:'a7',8:'a8'},without={5:'x5',6:'a8',7:'x7',8:'x8'};
+const $=i=>document.getElementById(i),max=Math.max(...steps.map(s=>Math.max(s.add,s.del)));let at=4,out=null;
+Object.values({...shots,...without}).forEach(f=>{new Image().src=`media/${f}.webp`});
+$('tape').innerHTML=steps.map((s,i)=>`<button data-i="${i}" aria-label="Request ${i+1}"><i class="u" style="height:${s.add?Math.max(4,Math.sqrt(s.add/max)*42):0}%"></i><i class="d" style="height:${s.del?Math.max(4,Math.sqrt(s.del/max)*42):0}%"></i></button>`).join('');
+const show=()=>{const s=steps[at],gone=out===at,broken=at>=4&&out!==4;
+  $('shot').src=`media/${gone?without[s.id]:shots[s.id]}.webp`;$('shot').alt=gone?`The finished site without request ${at+1}`:`The bakery site after request ${at+1}`;
+  $('words').textContent=s.ask;$('words').className=gone?'out':'';
+  $('lamp').textContent=at<2?'No tests yet':broken?'Tests are broken':'Tests pass';$('lamp').className=broken?'bad':'';
+  $('cut').textContent=gone?'Bring it back':'Undo only this';
+  $('say').textContent=gone?(s.id===6?'The tests pass again. The footer and the notice, which came later, are still there.':'Gone from the finished site. Everything that came later is still there.'):s.id===6?'This is the one that broke it. Autopilot named it as soon as it happened.':'';
+  document.querySelectorAll('#tape button').forEach((b,i)=>{b.setAttribute('aria-current',i===at);b.classList.toggle('gone',out===i)})};
+$('tape').onclick=e=>{const b=e.target.closest('button');if(b){at=+b.dataset.i;out=null;show()}};
+$('cut').onclick=()=>{const s=steps[at];if(out===at){out=null;show()}else if(without[s.id]){out=at;show()}else $('say').textContent='Later requests are built on this one. In your project, the agent untangles them for you.'};
+$('player').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();at=Math.min(Math.max(at+d,0),steps.length-1);out=null;show();$('tape').children[at].focus()}};
+$('asks').innerHTML=[['Undo the dark theme, keep the rest','Only that request is taken back, even in a new chat that knows nothing about it.'],['Login stopped working. What broke it?','Culprit tries old versions of your project, names the request, and proves that taking it out fixes things.'],['Fix it','Heal has an agent repair it in a separate copy, checked by your own tests, before you take it.'],['Tell me when something breaks','Autopilot reruns your tests after every request. It also notices when tests pass only because they were changed.'],['Show me the live view','Your real app, running at every moment in its history. Drag through time, or compare it with and without one request.'],['Undo what the second agent did','Run several agents in one folder. It knows who changed what, even in the same file.'],['Remix requests 1, 4 and 7','You get a new version of your project, built from only those.'],['Where did my old headline go?','Lost finds the request that removed it, and the exact words.'],['Turn this into clean commits','One tidy git commit per request, in your own words, on a new branch.']].map(([q,a])=>`<div><q>${q}</q><p>${a}</p></div>`).join('');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('cmd').textContent);$('copy').textContent='Copied'}catch{getSelection().selectAllChildren($('cmd'));$('copy').textContent='Selected'}};
+show();
+}
+</script>
+</body>
+</html>

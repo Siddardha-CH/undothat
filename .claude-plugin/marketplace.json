@@ -1,0 +1,5 @@
+{
+  "name": "undothat",
+  "owner": { "name": "UndoThat" },
+  "plugins": [{ "name": "undothat", "source": "./", "description": "Undo any one thing your coding agent did, keep the rest." }]
+}
