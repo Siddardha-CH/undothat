@@ -107,7 +107,7 @@ test("ignored files are not copied", () => {
 });
 
 test("bytes, modes, links and odd names survive", () => {
-  const names = ["sp ace.txt", "[x]*.txt", "héllo ☃.txt", "-dash.txt"];
+  const names = ["sp ace.txt", process.platform === "win32" ? "[x].txt" : "[x]*.txt", "héllo ☃.txt", "-dash.txt"];
   const p = project({ ".gitattributes": "* text=auto eol=crlf\n*.bin filter=lfs\n", "crlf.txt": "a\r\nb\n", "run.sh": "#!/bin/sh\n" });
   const bin = Buffer.from([0, 255, 13, 10, 1]);
   fs.writeFileSync(p.at("i.bin"), bin); fs.chmodSync(p.at("run.sh"), 0o755); fs.symlinkSync("run.sh", p.at("link"));
