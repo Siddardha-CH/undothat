@@ -3,7 +3,7 @@
 //   2. undoing everything, newest first, gives back the original project exactly
 //   3. going back to a moment gives exactly that moment
 //   4. a refused undo changes nothing
-import "./home.mjs";
+import { sweep } from "./home.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -68,7 +68,7 @@ for (let run = 0; run < RUNS; run++) test(`random crowd ${SEED + run}`, () => {
     if (all.some((x) => x.shared)) return; // some really overlapped, and are marked
     for (const x of all.reverse()) undo(store, x.id);
     assert.deepEqual(look(root), first);
-  } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+  } finally { sweep(root); }
 });
 
 for (let run = 0; run < RUNS; run++) test(`random project ${SEED + run}`, () => {
@@ -91,5 +91,5 @@ for (let run = 0; run < RUNS; run++) test(`random project ${SEED + run}`, () => 
     // 2
     for (const x of recorded().filter((y) => after[y.id]).reverse()) assert.ok(tryUndo(x.id), `#${x.id} is the newest, so it must undo cleanly`);
     assert.deepEqual(look(root), first);
-  } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+  } finally { sweep(root); }
 });

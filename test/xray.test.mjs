@@ -1,5 +1,5 @@
 // X-ray: from a part of the page to the request that made it.
-import "./home.mjs";
+import { sweep } from "./home.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
@@ -15,7 +15,7 @@ import { EYES, relay, xray } from "../lib/xray.mjs";
 
 function project(files = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "undothat-xray-")));
-  test.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  test.after(() => sweep(root));
   const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), s); };
   for (const f in files) put(f, files[f]);
   const store = new Store(root), ask = (prompt, work) => { begin(store, "s", prompt); for (const f in work) work[f] === null ? fs.rmSync(path.join(root, f)) : put(f, work[f]); end(store, "s"); };

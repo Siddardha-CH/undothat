@@ -1,5 +1,5 @@
 // Pull the plug at random moments. Afterwards the project must be entirely as it was, or entirely changed. Never half.
-import "./home.mjs";
+import { sweep } from "./home.mjs";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -36,5 +36,5 @@ test("an undo that is stopped halfway leaves the project whole", { skip: process
       count[done ? "after" : "before"]++;
     }
     console.log(`stopped before it counted: ${count.before}, after: ${count.after}`);
-  } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+  } finally { sweep(dir); }
 });
