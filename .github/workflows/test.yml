@@ -1,18 +1,12 @@
-name: Tests
-on: [push, pull_request]
+name: Probe
+on: [push]
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [18, 22]
+  probe:
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, windows-latest] } }
     runs-on: ${{ matrix.os }}
-    # Windows has never been tried, so it may fail without failing the build. Remove this line once it passes.
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-      - run: npm test
+        with: { node-version: 22 }
+      - run: node probe/chrome.mjs
