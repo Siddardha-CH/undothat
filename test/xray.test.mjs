@@ -15,7 +15,7 @@ import { EYES, relay, xray } from "../lib/xray.mjs";
 
 function project(files = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "undothat-xray-")));
-  test.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  test.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), s); };
   for (const f in files) put(f, files[f]);
   const store = new Store(root), ask = (prompt, work) => { begin(store, "s", prompt); for (const f in work) work[f] === null ? fs.rmSync(path.join(root, f)) : put(f, work[f]); end(store, "s"); };

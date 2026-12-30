@@ -1,6 +1,6 @@
 {
   "name": "undothat",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "A time machine for everything you asked your coding agent to do. Undo any one request and keep the rest.",
   "license": "MIT"
 }

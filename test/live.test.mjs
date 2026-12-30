@@ -23,7 +23,7 @@ async function site() {
   ask("two", () => put("index.html", '<link rel="stylesheet" href="/style.css"><h1>Two</h1>'));
   ask("blue", () => put("style.css", "h1 { color: blue }"));
   const s = await serve(store), [at, key] = s.url.split("#"), headers = { "x-undothat": key };
-  test.after(() => { s.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  test.after(() => { s.close(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
   const state = async () => (await fetch(`${at}api/state`, { headers })).json();
   const post = (action, ...args) => fetch(`${at}api/run`, { method: "POST", headers, body: JSON.stringify({ action, args }) });
   return { root, at, headers, state, post, views: (await state()).views, read: (f) => fs.readFileSync(path.join(root, f), "utf8") };
@@ -88,6 +88,17 @@ test("runs the user's app at each moment, in a copy", { skip: process.platform =
     await s.post("start", "echo oh no; exit 3"); assert.match((await show("a", "a4")).text, /did not start[\s\S]*oh no/);
     const dir = first.slice(6).trim(); await s.post("start", ""); assert.equal(fs.existsSync(dir), false, "the copy is gone"); await assert.rejects(read(a.url));
   } finally { await s.post("start", ""); }
+});
+
+test("switches: any mix of requests, without touching the project", async () => {
+  const s = await site(), mix = async (...ids) => (await s.post("mix", ...ids)).json(), page = async (k, f = "index.html") => (await fetch(`${s.views}${k}/${f}`)).text(), mine = s.read("index.html");
+  assert.deepEqual([await mix(1), await mix(2), await mix(1, 2), await mix()], Array(4).fill({ ok: true }));
+  assert.match(await page("m1m2"), /One/); assert.match(await page("m1m2", "style.css"), /blue/); assert.match(await page("m2m2", "style.css"), /red/); assert.match(await page("m1.2m2"), /One/); assert.match(await page("m1.2m2", "style.css"), /red/);
+  assert.match(await (await fetch(`${new URL(s.views).origin}/style.css`, { headers: { referer: `${s.views}m2m2/index.html` } })).text(), /red/);
+  assert.equal(s.read("index.html"), mine); assert.equal((await s.state()).steps.length, 2);
+  assert.deepEqual(await mix(9), { ok: false }); assert.equal((await s.post("mix", "1; rm")).status, 400); assert.equal((await fetch(`${s.views}m9m2/index.html`)).status, 404);
+  const store = new Store(s.root); begin(store, "s", "green"); fs.writeFileSync(path.join(s.root, "style.css"), "h1 { color: green }"); end(store, "s");
+  assert.deepEqual(await mix(2), { ok: false, by: 2, files: ["style.css"], along: 3 }); assert.deepEqual(await mix(2, 3), { ok: true });
 });
 
 test("makes a picture of who made what", { skip: !findChrome() }, async () => {

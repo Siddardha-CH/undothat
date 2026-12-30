@@ -26,14 +26,15 @@ test("an undo that is stopped halfway leaves the project whole", { skip: process
     for (let n = 0; n < PULLS; n++) {
       const undone = Boolean(store.load().requests.find((r) => r.id === 1).undoneBy), [from, to] = undone ? [original, changed] : [changed, original];
       const p = spawn(process.execPath, [CLI, undone ? "redo" : "undo", "1"], { cwd: dir, detached: true, stdio: "ignore" });
+      const gone = new Promise((r) => p.on("exit", r));
       await new Promise((r) => setTimeout(r, took * (0.15 + 0.85 * Math.random())));
       try { process.kill(-p.pid, "SIGKILL"); } catch { /* finished already */ }
-      await new Promise((r) => setTimeout(r, 30));
+      await gone;
       const next = new Store(dir), said = list(next), now = look(dir), done = Boolean(next.load().requests.find((r) => r.id === 1).undoneBy) !== undone; // looking is enough to put things right
       const want = (done ? to : from).split(" "), wrong = now.split(" ").filter((h, i) => h !== want[i]).length;
       assert.equal(wrong, 0, `pull ${n}: ${wrong} of ${FILES} files are not as the history says (${done ? "done" : "not done"})`); assert.match(said, /big change/);
       count[done ? "after" : "before"]++;
     }
     console.log(`stopped before it counted: ${count.before}, after: ${count.after}`);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });

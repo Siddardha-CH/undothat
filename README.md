@@ -94,7 +94,7 @@ Restart your agent and work as usual.
 | Claude Code | Tested with live agents |
 | Codex | Recording, Autopilot and recap tested in the real program (0.180), with a simulated model |
 | Cursor | Set up from its documented format, not yet tried. Autopilot and Heal don't show messages there: ask for the Autopilot status |
-| Windows | Not yet tried |
+| Mac and Windows | Every version is tested automatically on both, but no person has used it on Windows yet |
 
 ## X-ray: who made this?
 
@@ -108,6 +108,14 @@ Nothing is added to your project: the script that sees the page only goes into t
 
 It can't see inside pictures, canvases or text that comes from a database. For those it names the part of the page they sit in.
 
+## Switches: turn requests off and on
+
+Every request you made gets a light switch. Turn "dark theme" off and your running app changes in front of you. Turn it back on. Try any mix, then press **Keep it like this**. Until then, your project isn't touched.
+
+If newer work is built on a request, it says so, and offers to turn off both when that works.
+
+![Switches: a list of requests with on and off switches beside the running website](docs/switches.webp)
+
 ## Live: your app, at every moment
 
 ![The live app: a bakery website with its history of requests along the bottom](docs/live.webp)
@@ -120,7 +128,7 @@ Drag along the bottom and your project goes back in time in front of you.
 - **Compare** shows your app with and without one request, side by side, both running.
 - **Undo**, go back, remix or heal with a click.
 
-**Make a time-lapse** turns the same history into a video. It photographs every moment with the Chrome, Edge, Brave or Chromium you already have, glides to the part of the page that changed, and saves an MP4 or WebM. It shows your requests and pages, so watch it before you share it.
+**Time-lapse** turns the same history into a video. It photographs every moment with the Chrome, Edge, Brave or Chromium you already have, glides to the part of the page that changed, and saves an MP4 or WebM. It shows your requests and pages, so watch it before you share it.
 
 ## Several agents, one folder
 
