@@ -1,3 +1,4 @@
+import { sweep } from "./home.mjs";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -32,7 +33,7 @@ function project(files = {}, { git = true } = {}) {
   };
   for (const f in files) p.write(f, files[f]);
   if (git) { p.git("init", "-q"); p.git("add", "-A"); p.git("commit", "-qm", "init"); }
-  test.after(() => { for (const d of [dir, home]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
+  test.after(() => { for (const d of [dir, home]) sweep(d); });
   return p;
 }
 const lines = (...a) => a.join("\n") + "\n";
@@ -287,7 +288,7 @@ test("culprit says when undoing one request is not enough", () => {
 
 test("whatif makes a separate copy without the chosen requests", () => {
   const p = shop(), out = p.cli("whatif", "1", "#3").out, dir = out.match(/^  (\/.*|[A-Z]:.*)$/m)[1];
-  test.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  test.after(() => sweep(dir));
   assert.equal(fs.readFileSync(path.join(dir, "head.txt"), "utf8"), "Bread baked at 4am\n");
   assert.match(fs.readFileSync(path.join(dir, "shop.mjs"), "utf8"), /0\.2[\s\S]*=> s;/);
   assert.ok(fs.existsSync(path.join(dir, "node_modules/dep/index.mjs")));
@@ -351,7 +352,7 @@ test("a check that hangs is stopped, with everything it started", { skip: proces
   assert.equal(spawnSync("pgrep", ["-f", `sleep ${mark}`]).stdout.toString(), "");
 });
 
-const remixDir = (p, out) => { const d = out.match(/requests?:\n  (.*)/)[1]; test.after(() => fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })); return (f) => path.join(d, f); };
+const remixDir = (p, out) => { const d = out.match(/requests?:\n  (.*)/)[1]; test.after(() => sweep(d)); return (f) => path.join(d, f); };
 
 test("remix builds a new project from only the chosen requests", () => {
   const p = shop(), before = p.git("status", "--porcelain").stdout + p.read("shop.mjs") + p.read("head.txt");
@@ -675,4 +676,8 @@ test("never mixes two values into one nobody wrote", () => {
     const p = project({ "a.txt": `${first}\n` }); p.ask("one", () => p.write("a.txt", `${second}\n`)); p.ask("two", () => p.write("a.txt", `${third}\n`));
     assert.match(p.cli("undo", "1").out, /overlaps/, third); assert.equal(p.read("a.txt"), `${third}\n`);
   }
+});
+
+test("every program is started without a black window on Windows", () => {
+  for (const f of fs.readdirSync(new URL("../lib", import.meta.url))) if (f !== "start.mjs") assert.doesNotMatch(fs.readFileSync(new URL(`../lib/${f}`, import.meta.url), "utf8"), /node:child_process/, f);
 });

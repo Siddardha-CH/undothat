@@ -1,4 +1,4 @@
-import "./home.mjs";
+import { sweep } from "./home.mjs";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -23,7 +23,7 @@ async function site() {
   ask("two", () => put("index.html", '<link rel="stylesheet" href="/style.css"><h1>Two</h1>'));
   ask("blue", () => put("style.css", "h1 { color: blue }"));
   const s = await serve(store), [at, key] = s.url.split("#"), headers = { "x-undothat": key };
-  test.after(() => { s.close(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
+  test.after(() => { s.close(); sweep(root); });
   const state = async () => (await fetch(`${at}api/state`, { headers })).json();
   const post = (action, ...args) => fetch(`${at}api/run`, { method: "POST", headers, body: JSON.stringify({ action, args }) });
   return { root, at, headers, state, post, views: (await state()).views, read: (f) => fs.readFileSync(path.join(root, f), "utf8") };
@@ -129,5 +129,5 @@ test("the demo opens a real history, and can be played with", async () => {
     assert.match(out, /http:/); assert.match(run("list").stdout, /#8.*closed Mondays/);
     assert.match(run("culprit", "node order.test.mjs").stdout, /#6 "Make total[\s\S]*PROVEN/);
     assert.equal(run("undo", "5").status, 0);
-  } finally { const gone = new Promise((r) => c.on("close", r)); c.kill(); await gone; fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+  } finally { const gone = new Promise((r) => c.on("close", r)); c.kill(); await gone; sweep(cwd); }
 });
