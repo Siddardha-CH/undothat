@@ -13,7 +13,7 @@ import { culprit, lost, remix, story, whatif, why } from "./lib/time.mjs";
 import { goBack, list, redo, show, undo } from "./lib/undo.mjs";
 
 // What to type to run this program, wherever it was started from.
-const ME = process.argv[1]?.endsWith("undothat.mjs") ? `node ${APP === HOME ? "~/.undothat/undothat.mjs" : path.relative(process.cwd(), process.argv[1]) || process.argv[1]}` : "undothat";
+const ME = process.argv[1]?.endsWith("undothat.mjs") ? `node ${APP === HOME ? "~/.undothat/undothat.mjs" : path.relative(process.cwd(), process.argv[1]) || process.argv[1]}` : /[\\/]_npx[\\/]/.test(process.argv[1] ?? "") ? "npx github:Siddardha-CH/undothat" : "undothat";
 const say = (text) => text.replace(/\bundothat (?=(demo|live|heal|undo|redo|untangle|culprit|commits|autopilot|lost|why|trust|list|install)\b)/g, `${ME} `);
 
 const HELP = `UndoThat: undo any one thing your coding agent did, keep the rest.

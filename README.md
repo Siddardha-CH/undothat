@@ -1,24 +1,34 @@
 # UndoThat
 
-**A time machine for everything you asked your coding agent to do.**
+**Undo any one thing your AI agent did. Keep the rest.**
 
-Point at any part of your running app and see which request made it. Undo that one, and keep the rest.
+Point at any part of your running app and see which request made it, in your own words. Click to take back only that.
 
-![X-ray: a bicycle shop's website, coloured by the request that made each part](docs/xray.webp)
+![X-ray in action: pointing at parts of a website shows the request that made each one, and one click removes the footer](docs/xray-demo.webp)
 
 ## Try it in one minute
 
-You need Node 18+ and git 2.40+. No agent, no setup:
+You need Node 18+ and git 2.40+. No agent, no setup, no account:
 
 ```bash
-git clone https://github.com/Siddardha-CH/undothat
-```
-
-```bash
-node undothat/undothat.mjs demo
+npx github:Siddardha-CH/undothat demo
 ```
 
 This opens a small bakery website and its real history in your browser. An AI built it in seven requests, and one of them broke its tests. Press **X-ray** and point at things, drag along the bottom, find the culprit, undo it, or make a time-lapse. To start over, delete the `undothat-demo` folder.
+
+**Like it? Add it to your own project:**
+
+```bash
+npx github:Siddardha-CH/undothat install
+```
+
+Then work as usual, and one day say: *"undo the dark theme, keep the rest."* It works in a new chat, tomorrow, even if you never saved anything to git.
+
+## Share who made what
+
+One click turns your site into a picture: every part coloured by the request that made it.
+
+![A bakery website coloured by request, with a list of the five requests beside it](docs/picture.webp)
 
 ## The problem
 
@@ -59,10 +69,10 @@ Changed your mind? "Put it back" works too. Everything that changes your project
 
 Your project doesn't have to use git. If it does, your last 50 commits are brought in, so you can look back right away.
 
-In your project, with the path to where you cloned UndoThat:
+In your project:
 
 ```bash
-node ../undothat/undothat.mjs install
+npx github:Siddardha-CH/undothat install
 ```
 
 This sets up whichever of Claude Code, Codex and Cursor your project uses, or Claude Code if it finds none. To choose, add `--claude`, `--codex` or `--cursor`. Codex then asks you to trust the hooks: run `/hooks`.
@@ -70,7 +80,7 @@ This sets up whichever of Claude Code, Codex and Cursor your project uses, or Cl
 For every project at once, in Claude Code, use the plugin instead:
 
 ```bash
-claude plugin marketplace add ./undothat
+claude plugin marketplace add Siddardha-CH/undothat
 ```
 
 ```bash
@@ -90,7 +100,9 @@ Restart your agent and work as usual.
 
 Press **X-ray** in the live app. Your page is painted in colours, one for each request. Point at a button and read, in your own words, the request that made it, who changed it later, and who styled it. Click, and undo it right there.
 
-It works on plain pages and on running apps. It finds the code behind what you see, then follows it back through the history, also when it was moved, renamed or put in another file. Nothing is added to your project: the script that sees the page only goes into the separate copy.
+It works on plain pages and on running apps. It finds the code behind what you see, then follows it back through the history, also when it was moved, renamed or put in another file. **Save picture** makes the image above from your own page. It needs Chrome, Edge, Brave or Chromium.
+
+Nothing is added to your project: the script that sees the page only goes into the separate copy.
 
 **How often is it right?** Agents built four apps it had never seen (plain HTML, React, Preact and Vue, six requests each). For every heading, text, button and table we checked its answer against the real page at every moment. On the first attempt it was right for 136 of 140. The four misses were all reworded text. (14 more parts had no text of their own, so our check could not grade them.) Before that we improved it on four other apps: Next.js, Vue, Svelte and Flask. When it isn't sure, it says "Probably", or that it can't tell.
 

@@ -90,6 +90,14 @@ test("runs the user's app at each moment, in a copy", { skip: process.platform =
   } finally { await s.post("start", ""); }
 });
 
+test("makes a picture of who made what", { skip: !findChrome() }, async () => {
+  const s = await site(), r = await fetch(`${s.at}api/picture?xray&id=2&at=index.html`, { method: "POST", headers: s.headers }), { png, boxes, up, who } = await r.json();
+  assert.equal(Buffer.from(png, "base64").subarray(1, 4).toString(), "PNG");
+  assert.equal(boxes.length, who.length); assert.equal(up.length, who.length);
+  const h1 = who.find((w) => w.where === "index.html:1" && !w.part); assert.ok(h1); assert.ok(who.some((w) => w.styled.some((x) => x.id === 2)), "the blue is from request 2");
+  assert.equal((await fetch(`${s.at}api/picture?xray&id=2&at=index.html`, { method: "POST" })).status, 403);
+});
+
 test("takes whole-page pictures with the user's Chrome", { skip: !findChrome() }, async () => {
   const s = await site(), shoot = (id) => fetch(`${s.at}api/picture?id=${id}&at=index.html`, { method: "POST", headers: s.headers });
   const [a, b] = await Promise.all([shoot(1), shoot(2)]), size = async (r) => { const png = Buffer.from(await r.arrayBuffer()); assert.equal(png.toString("latin1", 1, 4), "PNG"); return [png.readUInt32BE(16), png.readUInt32BE(20), png.length]; };

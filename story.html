@@ -26,7 +26,7 @@ blockquote.long { font-size: clamp(18px, 1.5vw, 23px) !important; line-height: 1
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; } .acts button { padding: 9px 14px; border: 1px solid var(--ink); font-weight: 700; } .acts button:hover { background: var(--ink); color: var(--paper); } .acts [aria-pressed=true] { background: var(--head) !important; border-color: var(--head); color: #14211e !important; } button:disabled { opacity: .45; cursor: default; }
 ul { list-style: none; margin: 18px 0 0; padding: 0; } li { overflow-wrap: anywhere; padding: 3px 0; border-top: 1px solid var(--rule); }
 #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--rule); background: var(--code); }
-#views { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; border-bottom: 1px solid var(--rule); padding: 0 16px; } #views button { padding: 10px 12px; border-bottom: 3px solid transparent; } #views [aria-pressed=true] { border-color: var(--head); font-weight: 700; } #runapp { margin-left: auto; } #runapp, #film { text-decoration: underline; } #views button:is(#runapp, #film) { border: 0; } #route { flex: 0 1 180px; min-width: 0; margin-left: 12px; padding: 6px 10px; background: var(--paper); border: 1px solid var(--rule); } #startbox { padding: 26px 28px 8px; } #startbox p { margin: 0 0 14px; max-width: 60ch; } #startbox input { width: 100%; padding: 11px 13px; background: var(--code); border: 1px solid var(--ink); }
+#views { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; border-bottom: 1px solid var(--rule); padding: 0 16px; } #views button { padding: 10px 12px; border-bottom: 3px solid transparent; } #views [aria-pressed=true] { border-color: var(--head); font-weight: 700; } #runapp { margin-left: auto; } #runapp, #film { text-decoration: underline; } #views button:is(#runapp, #film, #print) { border: 0; } #print { text-decoration: underline; } #route { flex: 0 1 180px; min-width: 0; margin-left: 12px; padding: 6px 10px; background: var(--paper); border: 1px solid var(--rule); } #startbox { padding: 26px 28px 8px; } #startbox p { margin: 0 0 14px; max-width: 60ch; } #startbox input { width: 100%; padding: 11px 13px; background: var(--code); border: 1px solid var(--ink); }
 figure { position: relative; } .wait { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; background: var(--code); color: var(--ink); white-space: pre-wrap; overflow: auto; }
 .offer { justify-items: center; gap: 14px; font: 24px/1.3 var(--serif); text-align: center; } .offer p { margin: 0; max-width: 24ch; } .offer button { padding: 11px 18px; border: 1px solid var(--ink); font: 700 14px var(--mono); }
 #views select { max-width: 45%; background: var(--code); border: 0; padding: 8px; }
@@ -51,6 +51,7 @@ footer { display: flex; align-items: stretch; border-top: 1px solid var(--rule);
 #tape [aria-current=true]::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 1.5px); width: 3px; background: var(--head); }
 dialog { width: min(780px, 92vw); max-height: 80vh; padding: 0; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); } dialog::backdrop { background: rgb(8 16 14 / .55); }
 #studio { width: min(980px, 94vw, calc((94vh - 130px) * 1.6)); max-height: 94vh; } #studio canvas, #studio video { display: block; width: 100%; aspect-ratio: 8 / 5; } #studio p { margin: 0; padding: 14px 28px 0; } #studio label { margin-right: auto; align-self: center; }
+#poster p { margin: 0; padding: 16px 28px; } #poster img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto 16px; } #poster label { margin-right: auto; align-self: center; }
 dialog pre { padding: 24px 28px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 62vh; } dialog div { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 28px; border-top: 1px solid var(--rule); } dialog button { font-weight: 700; text-decoration: underline; padding: 8px 0; }
 #empty { margin: auto; max-width: 46ch; padding: 28px; font: 22px/1.35 var(--serif); }
 @media (max-width: 760px) { body { height: auto; min-height: 100dvh; } footer { position: sticky; bottom: 0; background: var(--paper); } main, .live main { display: block; } .ask { padding: 16px 20px; } #frames, pre { height: 62vh; } #stage { border-left: 0; border-top: 1px solid var(--rule); } header, #mix, #tools, #news { padding-left: 20px; padding-right: 20px; } #total { margin-left: 0; } #tape { height: 78px; } #tape button::before { inset: 39px 0 auto; } s.up { bottom: 39px; } s.dn { top: 40px; } #play { width: 72px; } }
@@ -58,7 +59,7 @@ dialog pre { padding: 24px 28px; white-space: pre-wrap; overflow-wrap: anywhere;
 <header><b id="name"></b><span id="lamps"></span><span id="total"></span></header>
 <div id="news" role="status" hidden></div>
 <main id="main"><section class="ask" id="ask" aria-live="polite"></section>
-  <section id="stage"><div id="views" hidden><button id="vpage">Page</button><button id="vxray">X-ray</button><button id="vcompare">Compare</button><button id="vcode">Code</button><select id="pages" aria-label="Which page"></select><input id="route" aria-label="Address in your app" value="/" hidden><button id="runapp">Run my app</button><button id="film">Make a time-lapse</button></div>
+  <section id="stage"><div id="views" hidden><button id="vpage">Page</button><button id="vxray">X-ray</button><button id="vcompare">Compare</button><button id="vcode">Code</button><select id="pages" aria-label="Which page"></select><input id="route" aria-label="Address in your app" value="/" hidden><button id="print" hidden>Save picture</button><button id="runapp">Run my app</button><button id="film">Make a time-lapse</button></div>
     <div id="frames" hidden></div><pre id="diff" tabindex="0" aria-label="What changed"></pre></section></main>
 <p id="empty" hidden>Nothing recorded yet. Ask your agent to change something, and it will appear here.</p>
 <div id="mix" hidden><output id="say"></output><button id="make" hidden>Build it</button><button id="copy">Copy</button><button id="clear">Clear</button></div>
@@ -66,6 +67,7 @@ dialog pre { padding: 24px 28px; white-space: pre-wrap; overflow-wrap: anywhere;
 <footer id="foot"><button id="play">Play</button><nav id="tape" aria-label="Requests"></nav></footer>
 <dialog id="box"><pre id="told"></pre><div><button id="more" hidden></button><button id="ok">Close</button></div></dialog>
 <dialog id="studio"><canvas id="screen" width="1280" height="800"></canvas><video id="reel" controls playsinline hidden></video><p id="stage-say" role="status"></p><div><label><input type="checkbox" id="credit" checked> Made with UndoThat</label><button id="save" hidden>Save video</button><button id="shut">Close</button></div></dialog>
+<dialog id="poster"><p id="poster-say" role="status"></p><img id="sheet" alt="Your page, coloured by request" hidden><div><label><input type="checkbox" id="sign" checked> Made with UndoThat</label><button id="keep" hidden>Save picture</button><button id="fold">Close</button></div></dialog>
 <dialog id="starter"><form id="startbox" method="dialog"><p>How do you start your app? UndoThat runs it in a separate copy, and changes the files underneath it as you move through time. Your project isn't touched.</p><input id="command" aria-label="Start command" placeholder="npm run dev"></form><div><button id="nostart">Stop running it</button><button id="cancel">Cancel</button><button id="go">Start</button></div></dialog>
 <script type="module">
 let S = /*DATA*/null;
@@ -139,7 +141,8 @@ async function look() {
   const s = S.steps[at], code = view === "code" || !LIVE;
   $("diff").hidden = !code; $("frames").hidden = code;
   for (const v of ["page", "xray", "compare", "code"]) $(`v${v}`).setAttribute("aria-pressed", v === view);
-  colours();
+  if (view !== "xray") leave();
+  colours(); $("print").hidden = view !== "xray" || !S.film;
   if (code) return;
   if (!S.start && S.guess) return $("frames").replaceChildren(offer());
   const ask = `${s.id}:${S.version}`;
@@ -148,7 +151,7 @@ async function look() {
   const want = view === "page" || view === "xray" ? [["a" + s.id]] : s.undoneBy || !alone.get(ask) ? [["b" + s.id, "Before it"], ["a" + s.id, "After it"]] : [["a" + newest.id, "Your project now"], ["x" + s.id, `Without request ${s.id}`]];
   const box = $("frames");
   if (box.children.length !== want.length || view === "compare" !== !!box.querySelector("figcaption")) box.replaceChildren(...want.map(([, label]) => { const f = el("figure"); if (label) f.append(el("figcaption", label)); const i = el("iframe"); i.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms"); i.title = label ?? "The page at this moment"; f.append(i); return f; }));
-  if (view === "xray") lens(box.children[0], s.id); else if (X) X = X.canvas.remove();
+  if (view === "xray") lens(box.children[0], s.id); else leave();
   if (S.start) return want.forEach(([k, label], i) => app(box.children[i], "ab"[i], k, label));
   want.forEach(([k, label], i) => { const f = box.children[i], src = `${S.views}${k}/${page.split("/").map(encodeURIComponent).join("/")}${view === "xray" ? "?xray" : ""}`; if (label) f.querySelector("figcaption").textContent = label; const frame = f.querySelector("iframe"); if (frame.dataset.src !== src) { frame.dataset.src = src; frame.src = src; } });
 }
@@ -181,9 +184,10 @@ $("nostart").onclick = () => setStart(""); $("cancel").onclick = () => $("starte
 let X = null;
 const hue = (id, a = 1) => { const i = S.steps.findIndex((s) => s.id === id); return i < 0 ? `rgb(120 130 128 / ${a})` : `hsl(${(i * 137.5 + 38) % 360} 82% 52% / ${a})`; };
 const colours = () => [...$("tape").children].forEach((b, i) => { b.classList.toggle("dye", view === "xray"); b.style.setProperty("--dye", hue(S.steps[i].id)); });
+function leave() { X?.canvas.remove(); X?.card.remove(); X = null; }
 function lens(figure, id) {
   const frame = figure.querySelector("iframe");
-  if (X?.frame !== frame) { X?.canvas.remove(); const canvas = el("canvas", null, "lens"), card = el("div", null, "who"); card.setAttribute("aria-live", "polite"); X = { frame, canvas, card, items: [], boxes: [], who: [], over: -1, picked: -1 }; figure.append(canvas, card); new ResizeObserver(paintLens).observe(frame); }
+  if (X?.frame !== frame) { leave(); const canvas = el("canvas", null, "lens"), card = el("div", null, "who"); card.setAttribute("aria-live", "polite"); X = { frame, canvas, card, items: [], boxes: [], who: [], over: -1, picked: -1 }; figure.append(canvas, card); new ResizeObserver(paintLens).observe(frame); }
   if (X.id !== id) { Object.assign(X, { id, items: [], boxes: [], who: [], over: -1, picked: -1 }); describe(); paintLens(); }
 }
 addEventListener("message", async (e) => { // from inside the page, so nothing in it is trusted: it is only looked up and shown as text
@@ -203,20 +207,62 @@ function paintLens() {
   const c = X.canvas, f = X.frame, k = devicePixelRatio || 1, g = c.getContext("2d"), on = X.picked >= 0 ? X.picked : X.over, lit = X.who[on]?.id;
   c.style.top = `${f.offsetTop}px`; c.width = f.clientWidth * k; c.height = f.clientHeight * k; c.style.width = `${f.clientWidth}px`; c.style.height = `${f.clientHeight}px`; g.scale(k, k);
   const tags = [];
-  X.who.forEach((w, i) => { // inner parts replace what is under them, so colours never blend into mud
-    const b = X.boxes[i]; if (!w || !b || w.id == null) return;
-    g.clearRect(...b); g.fillStyle = hue(w.id, on < 0 ? 0.38 : w.id === lit ? 0.5 : 0.1); g.fillRect(...b);
-    if (X.who[X.items[i].up]?.id !== w.id && b[2] > 40 && b[3] > 16) tags.push([w.id, b]);
-  });
-  g.font = "700 12px ui-monospace, Menlo, Consolas, monospace"; g.textBaseline = "middle";
-  const taken = [];
-  const top = (x, y) => X.boxes.findLastIndex((b, i) => X.who[i]?.id != null && x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]);
-  for (const [id, b] of tags) if (id && (on < 0 || id === lit)) {
-    const t = `#${id}`, w = g.measureText(t).width + 10, x = Math.max(b[0], 0), end = Math.min(b[1] + b[3], f.clientHeight) - 14; let y = Math.max(b[1], 0);
-    while (y < end && X.who[top(x + 5, y + 9)]?.id !== id) y += 12; // sit on a spot that is really its own
-    if (y >= end || taken.some(([p, q]) => Math.abs(p - x) < 34 && Math.abs(q - y) < 20)) continue; taken.push([x, y]); g.fillStyle = hue(id); g.fillRect(x, y, w, 18); g.fillStyle = "#0b1312"; g.fillText(t, x + 5, y + 9.5); }
+  dye(g, X.who, X.boxes, X.items.map((x) => x.up), (id) => (on < 0 ? 0.38 : id === lit ? 0.5 : 0.1), tags);
+  label(g, X.who, X.boxes, tags.filter(([id]) => on < 0 || id === lit), f.clientHeight);
   if (on >= 0 && X.boxes[on]) { g.strokeStyle = "#0b1312"; g.lineWidth = 4; g.strokeRect(...X.boxes[on]); g.strokeStyle = hue(lit); g.lineWidth = 2; g.strokeRect(...X.boxes[on]); }
 }
+// Inner parts replace what is under them, so colours never blend into mud.
+function dye(g, who, boxes, up, strength, tags) {
+  who.forEach((w, i) => {
+    const b = boxes[i]; if (!w || !b || w.id == null) return;
+    g.clearRect(...b); g.fillStyle = hue(w.id, strength(w.id)); g.fillRect(...b);
+    if (who[up[i]]?.id !== w.id && b[2] > 40 && b[3] > 16) tags.push([w.id, b]);
+  });
+}
+function label(g, who, boxes, tags, height) {
+  const top = (x, y) => boxes.findLastIndex((b, i) => who[i]?.id != null && x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]), taken = [];
+  g.font = "700 12px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "left"; g.textBaseline = "middle";
+  for (const [id, b] of tags) if (id) {
+    const t = `#${id}`, w = g.measureText(t).width + 10, x = Math.max(b[0], 0), end = Math.min(b[1] + b[3], height) - 14; let y = Math.max(b[1], 0);
+    while (y < end && who[top(x + 5, y + 9)]?.id !== id) y += 12; // sit on a spot that is really its own
+    if (y >= end || taken.some(([p, q]) => Math.abs(p - x) < 34 && Math.abs(q - y) < 20)) continue; taken.push([x, y]); g.fillStyle = hue(id); g.fillRect(x, y, w, 18); g.fillStyle = "#0b1312"; g.fillText(t, x + 5, y + 9.5); }
+}
+// One picture to share: the page in colours, and what was asked for.
+let sheet = 0;
+async function poster() {
+  const mine = ++sheet, s = S.steps[at], say = (t) => { $("poster-say").textContent = t; };
+  $("sheet").hidden = $("keep").hidden = true; say("Taking the picture…"); if (!$("poster").open) $("poster").showModal();
+  const a = await fetch(`/api/picture?xray&id=${s.id}&at=${encodeURIComponent(S.start ? $("route").value || "/" : $("pages").value || S.pages[0])}`, { method: "POST", headers: { "x-undothat": KEY } });
+  if (mine !== sheet) return;
+  if (!a.ok) return say(await a.text());
+  const { png, boxes, up, who } = await a.json(), page = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: "image/png" }));
+  if (S.start) again();
+  const W = 1600, k = 1040 / page.width, H = Math.round(Math.min(Math.max(page.height * k, 1000), 2000)), layer = new OffscreenCanvas(page.width, Math.ceil(H / k)), l = layer.getContext("2d"), tags = [];
+  dye(l, who, boxes, up, () => 0.4, tags);
+  label(l, who, boxes, tags, layer.height);
+  const c = el("canvas"), g = c.getContext("2d"); c.width = W; c.height = H;
+  g.fillStyle = "#17130a"; g.fillRect(0, 0, W, H); g.drawImage(page, 0, 0, page.width, page.height, 0, 0, 1040, page.height * k); g.fillStyle = "#17130a"; g.fillRect(1040, 0, W - 1040, H); g.drawImage(layer, 0, 0, 1040, layer.height * k);
+  const wrap = (text, width, most) => { const lines = [""]; for (const w of text.replace(/\s+/g, " ").split(" ")) { const t = lines.at(-1) ? `${lines.at(-1)} ${w}` : w; if (g.measureText(t).width > width && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = t; } if (lines.length > most) { lines.length = most; lines[most - 1] = `${lines[most - 1].replace(/[\s,.;:]*\S*$/, "")}…`; } return lines; };
+  const share = new Map(); who.forEach((w, i) => { if (w?.id) share.set(w.id, (share.get(w.id) ?? 0) + 1); });
+  const list = S.steps.filter((x) => share.has(x.id)), x0 = 1084; let y = 84;
+  g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = "#ffc42e"; g.font = "600 46px Georgia, serif";
+  for (const t of wrap("Who made what?", 470, 2)) { g.fillText(t, x0, y); y += 52; }
+  g.fillStyle = "#fffdf6"; g.font = "25px Georgia, serif"; g.fillText(`${S.name}, in ${n(list.length, "request")} to an AI`.slice(0, 44), x0, y); y += 52;
+  const room = H - y - 90, most = room / Math.max(list.length, 1) > 118 ? 3 : room / Math.max(list.length, 1) > 88 ? 2 : 1;
+  for (const [i, r] of list.entries()) {
+    g.font = "25px Georgia, serif"; const lines = wrap(r.ask, 412, most), tall = lines.length * 31 + 22;
+    if (y + tall > H - 90) { g.fillStyle = "#fffdf6"; g.fillText(`and ${list.length - i} more`, x0 + 62, y + 22); break; }
+    g.fillStyle = hue(r.id); g.fillRect(x0, y, 48, 30); g.fillStyle = "#0b1312"; g.font = "700 18px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "center"; g.fillText(r.id, x0 + 24, y + 21); g.textAlign = "left";
+    g.fillStyle = "#fffdf6"; g.font = "25px Georgia, serif"; lines.forEach((t, q) => g.fillText(t, x0 + 62, y + 22 + q * 31)); y += tall;
+  }
+  if ($("sign").checked) { g.fillStyle = "#ffc42e"; g.font = "600 25px Georgia, serif"; g.fillText("X-ray by UndoThat", x0, H - 40); }
+  const url = URL.createObjectURL(await new Promise((done) => c.toBlob(done, "image/png")));
+  if (mine !== sheet) return;
+  $("sheet").src = url; $("sheet").hidden = $("keep").hidden = false; say("It shows your page and your requests, so look before you share it.");
+  $("keep").onclick = () => { const d = el("a"); d.href = url; d.download = `${S.name}-xray.png`; d.click(); };
+}
+const print = () => poster().catch((e) => { $("poster-say").textContent = `The picture failed: ${e.message}`; });
+$("print").onclick = () => { stop(); print(); }; $("sign").onchange = print; $("fold").onclick = () => { sheet++; $("poster").close(); };
 function describe() {
   const i = X.picked >= 0 ? X.picked : X.over, w = X.who[i], it = X.items[i], step = (id) => S.steps.find((s) => s.id === id);
   X.card.classList.toggle("open", X.picked >= 0);
@@ -350,7 +396,7 @@ $("play").onclick = () => {
   $("play").textContent = "Pause";
   timer = setInterval(() => at < S.steps.length - 1 ? go(at + 1) : stop(), 2200);
 };
-addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && S?.steps.length && !$("box").open && !$("starter").open && !$("studio").open && !/^(INPUT|SELECT)$/.test(e.target.tagName) && e.target !== $("diff")) { e.preventDefault(); stop(); go(at + d); } });
+addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && S?.steps.length && !$("box").open && !$("starter").open && !$("studio").open && !$("poster").open && !/^(INPUT|SELECT)$/.test(e.target.tagName) && e.target !== $("diff")) { e.preventDefault(); stop(); go(at + d); } });
 
 async function refresh(toEnd) {
   const a = await api("state");
