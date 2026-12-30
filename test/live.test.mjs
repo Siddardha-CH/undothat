@@ -63,7 +63,11 @@ test("other websites and odd requests are turned away", async () => {
 test("live --background starts once and can be found again", async () => {
   const s = await site(), run = () => new Promise((done) => { const c = spawn("node", [CLI, "live", "--background", "--no-open"], { cwd: s.root }); let o = ""; c.stdout.on("data", (d) => { o += d; }); c.on("close", () => done(o)); });
   const first = await run(), pid = JSON.parse(s.read(".undothat/live.json")).pid;
-  try { assert.match(first, /http:\/\/127\.0\.0\.1:\d+\/#/); assert.equal(await run(), first); } finally { process.kill(pid); }
+  try { assert.match(first, /http:\/\/127\.0\.0\.1:\d+\/#/); assert.equal(await run(), first); } finally {
+    process.kill(pid);
+    // Its folder stays in use until it has really ended, which on Windows takes a moment.
+    for (let i = 0; i < 100; i++) { try { process.kill(pid, 0); } catch { break; } await new Promise((r) => setTimeout(r, 50)); }
+  }
 });
 
 test("the page's own code is valid", () => {
