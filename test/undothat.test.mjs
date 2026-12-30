@@ -32,7 +32,7 @@ function project(files = {}, { git = true } = {}) {
   };
   for (const f in files) p.write(f, files[f]);
   if (git) { p.git("init", "-q"); p.git("add", "-A"); p.git("commit", "-qm", "init"); }
-  test.after(() => { for (const d of [dir, home]) fs.rmSync(d, { recursive: true, force: true }); });
+  test.after(() => { for (const d of [dir, home]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
   return p;
 }
 const lines = (...a) => a.join("\n") + "\n";
@@ -193,9 +193,9 @@ test("says so when two agents really can't be told apart", () => {
 });
 
 test("simultaneous hooks do not lose requests, even around a lock left by a crash", async () => {
-  for (const crashed of [null, "999999", ""]) {
+  for (const crashed of [null, "999999", "", String(process.pid)]) { // the last: the number now belongs to another program
     const p = project({ "a.txt": "a\n" }), lock = p.at(".undothat/lock"), said = [];
-    if (crashed !== null) { p.ask("first", () => p.write("a.txt", "b\n")); fs.writeFileSync(lock, crashed); if (!crashed) fs.utimesSync(lock, 1, 1); }
+    if (crashed !== null) { p.ask("first", () => p.write("a.txt", "b\n")); fs.writeFileSync(lock, crashed); if (crashed !== "999999") fs.utimesSync(lock, 1, 1); }
     await Promise.all([..."abcdefghijkl"].map((s) => new Promise((done) => {
       const c = spawn("node", [CLI, "hook"], { cwd: p.dir, env: p.env });
       for (const o of [c.stdout, c.stderr]) o.on("data", (d) => said.push(String(d)));
@@ -287,7 +287,7 @@ test("culprit says when undoing one request is not enough", () => {
 
 test("whatif makes a separate copy without the chosen requests", () => {
   const p = shop(), out = p.cli("whatif", "1", "#3").out, dir = out.match(/^  (\/.*|[A-Z]:.*)$/m)[1];
-  test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  test.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   assert.equal(fs.readFileSync(path.join(dir, "head.txt"), "utf8"), "Bread baked at 4am\n");
   assert.match(fs.readFileSync(path.join(dir, "shop.mjs"), "utf8"), /0\.2[\s\S]*=> s;/);
   assert.ok(fs.existsSync(path.join(dir, "node_modules/dep/index.mjs")));
@@ -351,7 +351,7 @@ test("a check that hangs is stopped, with everything it started", { skip: proces
   assert.equal(spawnSync("pgrep", ["-f", `sleep ${mark}`]).stdout.toString(), "");
 });
 
-const remixDir = (p, out) => { const d = out.match(/requests?:\n  (.*)/)[1]; test.after(() => fs.rmSync(d, { recursive: true, force: true })); return (f) => path.join(d, f); };
+const remixDir = (p, out) => { const d = out.match(/requests?:\n  (.*)/)[1]; test.after(() => fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })); return (f) => path.join(d, f); };
 
 test("remix builds a new project from only the chosen requests", () => {
   const p = shop(), before = p.git("status", "--porcelain").stdout + p.read("shop.mjs") + p.read("head.txt");
