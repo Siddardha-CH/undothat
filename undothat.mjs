@@ -81,7 +81,9 @@ async function main([cmd, ...args]) {
 }
 
 try { await main(process.argv.slice(2)); } catch (e) {
-  if (!(e instanceof Oops)) throw e;
-  console.error(e.message.includes(HELP) ? `undothat: ${e.message}` : say(`undothat: ${e.message}`));
+  if (!(e instanceof Oops)) {
+    if (process.env.UNDOTHAT_DEBUG) throw e;
+    console.error(`undothat: something went wrong: ${e.message}\nThis is a bug. Please report it with the text above: https://github.com/Siddardha-CH/undothat/issues`);
+  } else console.error(e.message.includes(HELP) ? `undothat: ${e.message}` : say(`undothat: ${e.message}`));
   process.exitCode = 1;
 }

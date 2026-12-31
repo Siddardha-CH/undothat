@@ -93,7 +93,7 @@ Restart your agent and work as usual.
 |---|---|
 | Claude Code | Tested with live agents |
 | Codex | Recording, Autopilot and recap tested in the real program (0.180), with a simulated model |
-| Cursor | Set up from its documented format, not yet tried. Autopilot and Heal don't show messages there: ask for the Autopilot status |
+| Cursor | Tested with messages in its published format, also with parallel agents, but not yet in the real program. Autopilot and Heal don't show messages there: ask for the Autopilot status |
 | Mac and Windows | Every version is tested automatically on both, but no person has used it on Windows yet |
 
 ## X-ray: who made this?

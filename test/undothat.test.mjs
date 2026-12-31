@@ -208,11 +208,14 @@ test("simultaneous hooks do not lose requests, even around a lock left by a cras
   }
 });
 
-test("understands Cursor's events", () => {
-  const p = project({ "a.txt": "a\n" });
-  const c = { session_id: undefined, conversation_id: "c", workspace_roots: [p.dir], cwd: undefined };
-  p.event("beforeSubmitPrompt", { prompt: "hey", ...c }); p.write("a.txt", "b\n"); p.event("stop", c);
-  assert.match(p.cli("list").out, /hey/);
+test("understands Cursor's events, and tells its parallel agents apart", () => {
+  const p = project({ "a.txt": BASE, "b.txt": "b\n" }), at = (id) => ({ conversation_id: id, workspace_roots: [p.dir] });
+  const say = (event, id, more) => { const r = spawnSync("node", [CLI, "hook"], { cwd: p.dir, env: p.env, encoding: "utf8", input: JSON.stringify({ hook_event_name: event, ...at(id), ...more }) }); assert.equal(r.stderr, ""); return r.stdout.trim(); };
+  assert.equal(say("beforeSubmitPrompt", "A", { prompt: "shout" }), '{"continue":true}'); say("beforeSubmitPrompt", "B", { prompt: "tidy" });
+  p.write("a.txt", BASE.replace("one", "ONE")); assert.equal(say("afterFileEdit", "A", { file_path: p.at("a.txt") }), "");
+  p.write("a.txt", p.read("a.txt").replace("four", "FOUR")); say("afterFileEdit", "B", { file_path: p.at("a.txt") });
+  assert.equal(say("stop", "B"), ""); say("stop", "A");
+  assert.match(p.cli("list").out, /shout[\s\S]*tidy/); assert.equal(p.cli("undo", "1").code, 0); assert.equal(p.read("a.txt"), BASE.replace("four", "FOUR"));
 });
 
 test("refuses the home folder and bad input without blocking the agent", () => {
@@ -468,13 +471,16 @@ test("commits works in a repository without commits, and explains when it can't"
 // A stand-in for the user's agent: runs the given code in the copy.
 function agent(p, code) {
   const bin = path.join(p.env.HOME, "bin"); fs.mkdirSync(bin, { recursive: true });
-  fs.writeFileSync(path.join(bin, "claude"), `#!/usr/bin/env node\nconst fs = require("fs"); const prompt = process.argv[3];\n${code}\n`, { mode: 0o755 });
+  const body = `const fs = require("fs"); const prompt = fs.readFileSync(0, "utf8");\n${code}\n`;
+  if (process.platform === "win32") { fs.writeFileSync(path.join(bin, "claude.js"), body); fs.writeFileSync(path.join(bin, "claude.cmd"), '@node "%~dp0claude.js" %*\r\n'); } // the way npm installs it there
+  else fs.writeFileSync(path.join(bin, "claude"), `#!/usr/bin/env node\n${body}`, { mode: 0o755 });
+  for (const k of Object.keys(p.env)) if (/^path$/i.test(k)) delete p.env[k]; // Windows calls it Path
   p.env.PATH = `${bin}${path.delimiter}${process.env.PATH}`;
 }
 // Two lines, so a good fix can keep one of them.
 const brokenCalc = () => { const p = calc(); p.cli("autopilot", "on", "node test/calc.test.mjs"); step(p, "log each sum", () => p.write("calc.mjs", "export const add = (a, b) => {\n  console.log(a);\n  return a - b;\n};\n")); return p; };
 
-test("heal fixes in a copy, proves it, and waits for the user", { skip: process.platform === "win32" }, () => {
+test("heal fixes in a copy, proves it, and waits for the user", () => {
   const p = brokenCalc(), broken = p.read("calc.mjs");
   agent(p, `if (!prompt.includes("log each sum") || !process.env.UNDOTHAT_OFF) process.exit(9); fs.writeFileSync("calc.mjs", fs.readFileSync("calc.mjs", "utf8").replace("a - b", "a + b"));`);
   const out = p.cli("heal").out;
@@ -489,7 +495,7 @@ test("heal fixes in a copy, proves it, and waits for the user", { skip: process.
   assert.match(p.cli("heal").out, /nothing is broken/);
 });
 
-test("heal says so when a fix takes back the request", { skip: process.platform === "win32" }, () => {
+test("heal says so when a fix takes back the request", () => {
   const p = brokenCalc();
   agent(p, `fs.writeFileSync("calc.mjs", "export const add = (a, b) => a + b;\\n");`);
   const out = p.cli("heal").out;
@@ -497,7 +503,7 @@ test("heal says so when a fix takes back the request", { skip: process.platform 
   assert.match(JSON.parse(hear(p, "UserPromptSubmit", { prompt: "ok" })).systemMessage, /takes back most of request #1/);
 });
 
-test("heal can't be won by cheating", { skip: process.platform === "win32" }, () => {
+test("heal can't be won by cheating", () => {
   const p = brokenCalc();
   agent(p, `fs.writeFileSync("test/calc.test.mjs", "process.exit(0)");`);
   assert.match(p.cli("heal").out, /agent changed nothing/);
@@ -510,7 +516,7 @@ test("heal can't be won by cheating", { skip: process.platform === "win32" }, ()
   assert.deepEqual(fs.readdirSync(p.env.HOME).filter((f) => f.startsWith("undothat-heal-")), []);
 });
 
-test("self-healing starts by itself after a break", { skip: process.platform === "win32" }, async () => {
+test("self-healing starts by itself after a break", async () => {
   const p = calc();
   agent(p, `fs.writeFileSync("calc.mjs", "export const add = (a, b) => b + a;\\n");`);
   p.cli("autopilot", "on", "node test/calc.test.mjs"); assert.match(p.cli("autopilot", "heal", "on").out, /Self-healing is on/);
@@ -541,7 +547,7 @@ test("culprit searches inside a huge request", () => {
   assert.match(out, /Only its change to shop\.mjs matters\. Its other 60 files are fine/); assert.match(out, /and 46 more/);
 });
 
-test("heal works in a project without any test files", { skip: process.platform === "win32" }, () => {
+test("heal works in a project without any test files", () => {
   const p = project({ "calc.mjs": "export const add = (a, b) => a + b;\n" });
   p.ask("subtract", () => p.write("calc.mjs", "export const add = (a, b) => a - b;\nexport const sub = (a, b) => a - b;\nexport const zero = 0;\n"));
   agent(p, `fs.writeFileSync("calc.mjs", fs.readFileSync("calc.mjs", "utf8").replace("a - b", "a + b"));`);
@@ -660,7 +666,7 @@ test("two changes to different words of one line can both stand", () => {
   p.cli("undo", "2"); assert.equal(p.read("w.txt"), "back\\slash \\n é ☃ END\r\n");
 });
 
-test("untangle has an agent take a request apart in a copy", { skip: process.platform === "win32" }, () => {
+test("untangle has an agent take a request apart in a copy", () => {
   const p = project({ "a.js": "let x = 1;\n", "b.js": "1\n" });
   p.ask("make it five", () => { p.write("a.js", "let x = 5;\n"); p.write("b.js", "5\n"); }); p.ask("times two", () => p.write("a.js", "let x = 5 * 2;\n")); p.ask("ten", () => p.write("a.js", "let x = 10;\nlet y = 1;\n"));
   assert.match(p.cli("undo", "1").out, /untangle 1/);
@@ -680,4 +686,20 @@ test("never mixes two values into one nobody wrote", () => {
 
 test("every program is started without a black window on Windows", () => {
   for (const f of fs.readdirSync(new URL("../lib", import.meta.url))) if (f !== "start.mjs") assert.doesNotMatch(fs.readFileSync(new URL(`../lib/${f}`, import.meta.url), "utf8"), /node:child_process/, f);
+});
+
+test("a file can become a folder, and back", () => {
+  const p = project({ x: "file\n" });
+  p.ask("folder", () => { fs.rmSync(p.at("x")); p.write("x/y.txt", "in\n"); });
+  assert.equal(p.cli("undo", "1").code, 0); assert.equal(p.read("x"), "file\n");
+  const r = p.cli("redo", "1"); assert.equal(r.code, 0, r.out); assert.equal(p.read("x/y.txt"), "in\n");
+});
+
+test("a damaged list of requests is replaced by the copy before it, or explained", () => {
+  const p = project({ "a.txt": "a\n" }), list = p.at(".undothat/requests.json");
+  p.ask("one", () => p.write("a.txt", "b\n")); p.ask("two", () => p.write("b.txt", "b\n"));
+  fs.writeFileSync(list, '{"next":3,"requ'); assert.match(p.cli("list").out, /one/);
+  assert.equal(p.ask("three", () => p.write("c.txt", "c\n")), ""); assert.match(p.cli("list").out, /one[\s\S]*three/); assert.equal(p.cli("undo", "1").code, 0); assert.equal(p.read("a.txt"), "a\n"); assert.equal(p.has("c.txt"), true);
+  for (const f of [list, `${list}.last`]) fs.writeFileSync(f, "");
+  const r = p.cli("list"); assert.notEqual(r.code, 0); assert.match(r.out, /damaged/); assert.doesNotMatch(r.out, /at .*mjs/);
 });
