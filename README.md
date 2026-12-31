@@ -93,7 +93,7 @@ Restart your agent and work as usual.
 |---|---|
 | Claude Code | Tested with live agents |
 | Codex | Recording, Autopilot and recap tested in the real program (0.180), with a simulated model |
-| Cursor | Tested with messages in its published format, also with parallel agents, but not yet in the real program. Autopilot and Heal don't show messages there: ask for the Autopilot status |
+| Cursor | Tested with messages in the format a community package describes, also with parallel agents, but not yet in the real program. Autopilot and Heal don't show messages there: ask for the Autopilot status |
 | Mac and Windows | Every version is tested automatically on both, but no person has used it on Windows yet |
 
 ## X-ray: who made this?
@@ -195,7 +195,7 @@ No dependencies, and no network calls of its own. In the projects we tried, with
 - **Only files can be undone.** Not pushed commits, databases, deployments or installed packages.
 - **Copies use your installed packages.** If an old moment needs different versions, it may not run.
 - **Autopilot runs your command by itself**, without asking each time, including any test code your agent wrote. Use it on projects you trust. Checks must take under 45 seconds in total, and run in a clean copy without most ignored files.
-- **Several agents at once** in one folder are told apart in Claude Code, unless they change the very same words. Then those requests are marked as shared. Edits you make by hand while two agents work may be counted as theirs.
+- **Several agents at once** in one folder are told apart in Claude Code, and in Cursor by its file edits, unless they change the very same words. Then those requests are marked as shared. Edits you make by hand while two agents work may be counted as theirs.
 - **The last 200 requests** are kept.
 
 To remove it, run `node ~/.undothat/undothat.mjs uninstall` in your project.

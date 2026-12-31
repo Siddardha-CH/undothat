@@ -229,6 +229,8 @@ function lens(figure, id) {
 addEventListener("message", async (e) => { // from inside the page, so nothing in it is trusted: it is only looked up and shown as text
   if (!X || e.source !== X.frame.contentWindow || e.data?.xray !== 1) return;
   const m = e.data, mine = X;
+  if (m.boxes && !(Array.isArray(m.boxes) && m.boxes.every((b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite)))) return;
+  if (m.items && !(Array.isArray(m.items) && m.items.length <= 600 && m.items.every((x) => x && typeof x === "object" && Number.isInteger(x.up)))) return;
   if (Array.isArray(m.boxes)) X.boxes = m.boxes;
   if (Array.isArray(m.items)) {
     const id = X.id, sign = `${id}${JSON.stringify(m.items)}`; X.items = m.items;

@@ -141,3 +141,12 @@ test("the relay survives an app that isn't there", async () => {
   test.after(() => { r.close(); none.close(); });
   assert.equal((await ask(`${r.url}/`)).status, 502); assert.equal((await ask(`${none.url}/`)).status, 502); assert.equal((await ask(`${r.url}/`)).status, 502);
 });
+
+test("finds styles in every shape, and stays quick on a page with thousands of lines", () => {
+  const css = "/* a { } */\n@import 'x';\n.a, .b { color: red }\n@media (min-width: 9px) {\n  .a { color: blue; }\n  @supports (x: y) { .c { d: e } }\n}\n.d{e:f}.g{h:i}\n", page = `<style>\n.s { color: red }\n</style>\n${Array.from({ length: 4000 }, (_, i) => `<div class="r${i}"><p>Row ${i}</p></div>`).join("\n")}\n<style>.t { x: y }</style>`;
+  const p = project({ "a.css": "" });
+  p.ask("one", { "a.css": css, "index.html": page });
+  const t = Date.now(), look = (...rules) => p.see({ tag: "video", rules })[0].styled.map((s) => s.where);
+  for (const [rule, where] of [[".a, .b", "a.css:3"], [".a", "a.css:5"], [".c", "a.css:6"], [".d", "a.css:8"], [".g", "a.css:8"], [".s", "index.html:2"], [".t", "index.html:4004"]]) assert.deepEqual(look(rule), [where], rule);
+  assert.deepEqual(look("a"), []); assert.ok(Date.now() - t < 5000, `it took ${Date.now() - t} ms`);
+});
