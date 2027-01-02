@@ -187,6 +187,15 @@ test("a later group of agents never disturbs an earlier one that clashed", () =>
   assert.match(out, /first A[\s\S]*first B[\s\S]*second A\n\s+x\.txt\n[\s\S]*second B\n\s+y\.txt/); assert.equal(out.match(/another agent/g).length, 2);
 });
 
+test("an agent that edits a file outside the project doesn't confuse who did what", () => {
+  const p = project({ "a.txt": BASE }), out = path.join(p.env.HOME, "elsewhere.txt");
+  for (const who of ["A", "B"]) hear(p, "UserPromptSubmit", { prompt: who === "A" ? "first" : "second", session_id: who });
+  const edit = (who, file) => hear(p, "PostToolUse", { session_id: who, tool_name: "Edit", tool_input: { file_path: file } });
+  p.write("a.txt", BASE.replace("one", "ONE")); edit("A", p.at("a.txt")); fs.writeFileSync(out, "x"); edit("B", out); p.write("b.txt", "b\n"); edit("B", p.at("b.txt"));
+  hear(p, "Stop", { session_id: "A" }); hear(p, "Stop", { session_id: "B" });
+  assert.match(p.cli("list").out, /first\n\s+a\.txt\n[^]*second\n\s+b\.txt/); assert.doesNotMatch(p.cli("list").out, /same time/); assert.equal(fs.readFileSync(out, "utf8"), "x");
+});
+
 test("says so when two agents really can't be told apart", () => {
   const p = project({ "a.txt": "value = one\n" });
   crowd(p, [["A", "a.txt", () => "value = two\n"], ["B", "a.txt", () => "value = three\n"], ["A", "a.txt", () => "value = four\n"], ["A", "stop"], ["B", "stop"]], { A: "A", B: "B" });
@@ -300,7 +309,11 @@ test("whatif makes a separate copy without the chosen requests", () => {
 });
 
 // Like event(), but returns what the hook says.
-const hear = (p, hook_event_name, extra = {}) => spawnSync("node", [CLI, "hook"], { cwd: p.dir, env: p.env, encoding: "utf8", input: JSON.stringify({ hook_event_name, session_id: "s1", cwd: p.dir, ...extra }) }).stdout;
+const hear = (p, hook_event_name, extra = {}) => {
+  const r = spawnSync("node", [CLI, "hook"], { cwd: p.dir, env: p.env, encoding: "utf8", input: JSON.stringify({ hook_event_name, session_id: "s1", cwd: p.dir, ...extra }) });
+  assert.equal(r.stderr, "", `the ${hook_event_name} hook complained`); assert.equal(r.status, 0);
+  return r.stdout;
+};
 const TOTAL = `node -e "import('./calc.mjs').then(m => { if (m.add(2, 2) !== 4) { console.log('add is wrong'); process.exit(1); } })"`;
 function calc() { return project({ "calc.mjs": "export const add = (a, b) => a + b;\n", "test/calc.test.mjs": "import { add } from '../calc.mjs'; if (add(2, 2) !== 4) process.exit(1);\n" }); }
 const step = (p, prompt, work) => { hear(p, "UserPromptSubmit", { prompt }); work?.(); const out = hear(p, "Stop"); return out && JSON.parse(out).systemMessage; };
@@ -718,4 +731,69 @@ test("install says what it changed, and uninstall takes all of it out", () => {
   const p = project({ "a.txt": "a\n" }), out = p.cli("install", "--claude").out;
   const files = out.match(/Changed in this project: ([^(\n]+)/)[1].split(", ").map((f) => f.trim()); assert.ok(files.length >= 2); for (const f of files) assert.ok(p.has(f), f);
   p.cli("uninstall"); for (const f of files) assert.ok(!p.has(f), f);
+});
+
+test("uninstall leaves the project exactly as it was, and deletes the history only when asked", () => {
+  for (const own of [false, true]) {
+    const p = project({ "a.txt": "a\n", ...(own && { ".claude/settings.local.json": '{\n  "model": "x"\n}\n', ".claude/skills/mine/SKILL.md": "mine\n" }) }), exclude = p.at(".git/info/exclude");
+    fs.mkdirSync(path.dirname(exclude), { recursive: true }); fs.writeFileSync(exclude, "# mine\n*.log\n");
+    const look = () => fs.readdirSync(p.dir, { recursive: true }).map(String).filter((f) => !/^\.(git|undothat)(?![\w.])/.test(f)).sort().map((f) => (fs.statSync(p.at(f)).isDirectory() ? f : `${f}: ${p.read(f)}`)), was = look();
+    assert.equal(p.cli("install", "--claude", "--codex", "--cursor").code, 0); p.ask("x", () => p.write("a.txt", "b\n")); p.cli("undo", "1"); assert.notDeepEqual(look(), was);
+    assert.match(p.cli("uninstall").out, /still in \.undothat[\s\S]*uninstall --history/); assert.deepEqual(look(), was); assert.equal(fs.readFileSync(exclude, "utf8"), "# mine\n*.log\n"); assert.ok(p.has(".undothat"));
+    assert.equal(p.cli("uninstall", "--history").code, 0); assert.ok(!p.has(".undothat")); assert.deepEqual(look(), was); assert.deepEqual(fs.readdirSync(path.join(p.env.HOME, ".undothat", "stores")), []);
+    assert.equal(p.cli("uninstall").code, 0, "twice is fine"); assert.ok(!p.has(".undothat"), "and doesn't make anything");
+  }
+});
+
+test("trust refuses a history with anything in it that isn't one of ours", () => {
+  const p = project({ "a.txt": "a\n" }), file = p.at(".undothat/requests.json");
+  p.ask("one", () => p.write("a.txt", "b\n")); p.cli("undo", "1"); const good = p.read(".undothat/requests.json");
+  const bad = (change) => { const db = JSON.parse(good); change(db); fs.writeFileSync(file, JSON.stringify(db)); const r = p.cli("trust"); assert.notEqual(r.code, 0, change.toString()); assert.match(r.out, /damaged/, change.toString()); };
+  for (const evil of ["--output=/tmp/x", "HEAD", "", null, `${"a".repeat(40)} --x`, { toString: "x" }]) { bad((db) => { db.requests[0].before = evil; }); bad((db) => { db.requests[0].undo.from = evil; }); bad((db) => { db.requests[0].undo.to = evil; }); if (evil) bad((db) => { db.requests[0].after = evil; }); }
+  for (const evil of ["1", 1.5, -0.1, null, "1; x"]) bad((db) => { db.requests[0].id = evil; });
+  bad((db) => { db.requests = {}; }); bad((db) => { db.requests.push(null); });
+  fs.writeFileSync(file, good); assert.equal(p.cli("trust").code, 0); assert.equal(p.cli("redo", "1").code, 0); assert.equal(p.read("a.txt"), "b\n");
+});
+
+test("undoing something the user already took out by hand is fine", () => {
+  const p = project({ "a.txt": BASE }); p.ask("loud", () => p.write("a.txt", BASE.replace("one", "ONE"))); p.write("a.txt", BASE);
+  const r = p.cli("undo", "1"); assert.equal(r.code, 0, r.out); assert.match(r.out, /Undid #1[\s\S]*none/); assert.equal(p.read("a.txt"), BASE); assert.equal(p.cli("list").code, 0);
+});
+
+test("the last of several agents, when interrupted, still gets the credit for its work", () => {
+  const p = project({ "a.txt": BASE }), say = (e, who, more) => hear(p, e, { session_id: who, ...more });
+  say("UserPromptSubmit", "A", { prompt: "slow one" }); say("UserPromptSubmit", "B", { prompt: "quick one" });
+  p.write("b.txt", "b\n"); say("PostToolUse", "B", { tool_name: "Edit", tool_input: { file_path: p.at("b.txt") } }); say("Stop", "B");
+  p.write("c.txt", "c\n"); say("UserPromptSubmit", "A", { prompt: "never mind, next" }); p.write("d.txt", "d\n"); say("Stop", "A"); // A was stopped before it could say what it did
+  const out = p.cli("list").out; assert.match(out, /slow one\n\s+c\.txt\n[^]*quick one\n\s+b\.txt\n[^]*next\n\s+d\.txt/); assert.doesNotMatch(out, /same time/);
+  assert.equal(p.cli("undo", "1").code, 0); assert.deepEqual([p.has("b.txt"), p.has("c.txt"), p.has("d.txt")], [true, false, true]);
+});
+
+test("the story counts lines, also when a picture changed", () => {
+  const p = project({}); p.ask("logo", () => { fs.writeFileSync(p.at("logo.png"), Buffer.from([0, 1, 2, 0])); p.write("a.txt", "1\n2\n"); });
+  p.cli("story"); const s = JSON.parse(p.read(".undothat/story.html").match(/let S = (\{.*?\});?\n/)[1]); assert.deepEqual([s.steps[0].add, s.steps[0].del], [2, 0]);
+});
+
+test("after a crash halfway, files the user has changed since are left alone", () => {
+  const long = (w) => `${w} `.repeat(500), p = project({ "done.txt": long("new"), "half.txt": long("new"), "mine.txt": long("new"), "short.txt": long("new") });
+  p.ask("x", () => p.write("y.txt", "y\n")); const git = (...a) => spawnSync("git", ["--git-dir", p.at(".undothat/git"), ...a], { encoding: "utf8", env: p.env }).stdout.trim();
+  const from = git("rev-parse", "refs/undothat/1-after"); // the project when the undo began
+  p.ask("z", () => { for (const f of ["done", "half", "mine", "short"]) p.write(`${f}.txt`, long("old")); }); const to = git("rev-parse", "refs/undothat/2-after"); // what the undo was writing
+  p.write("half.txt", long("old").slice(0, 700)); p.write("mine.txt", "my own words, written after the crash\n"); p.write("short.txt", "");
+  fs.writeFileSync(p.at(".undothat/plan.json"), JSON.stringify({ from, to, token: "never finished", files: ["done.txt", "half.txt", "mine.txt", "short.txt"] }));
+  assert.equal(p.cli("list").code, 0);
+  assert.equal(p.read("done.txt"), long("new"), "put back"); assert.equal(p.read("half.txt"), long("new"), "half written, so put back"); assert.equal(p.read("short.txt"), long("new"), "only begun, so put back");
+  assert.equal(p.read("mine.txt"), "my own words, written after the crash\n"); assert.equal(p.has(".undothat/plan.json"), false);
+});
+
+test("work done before a second agent starts belongs to the first", () => {
+  const p = project({ "a.txt": BASE }), say = (e, who, more) => hear(p, e, { session_id: who, ...more });
+  say("UserPromptSubmit", "A", { prompt: "first" }); p.write("early.txt", "e\n"); say("UserPromptSubmit", "B", { prompt: "second" });
+  p.write("b.txt", "b\n"); say("PostToolUse", "B", { tool_name: "Edit", tool_input: { file_path: p.at("b.txt") } }); say("Stop", "A"); say("Stop", "B");
+  assert.match(p.cli("list").out, /first\n\s+early\.txt\n[^]*second\n\s+b\.txt/); p.cli("undo", "1"); assert.deepEqual([p.has("early.txt"), p.has("b.txt")], [false, true]);
+});
+
+test("lost says who added a text and who took it out", () => {
+  const p = project({ "a.txt": "start\n" }); p.ask("bring it in", () => p.write("a.txt", "start\nfresh bread daily\n")); p.ask("take it out", () => p.write("a.txt", "start\n"));
+  const r = p.cli("lost", "fresh bread").out; assert.match(r, /Added to a\.txt by .*bring it in/); assert.match(r, /a\.txt by .*take it out/);
 });

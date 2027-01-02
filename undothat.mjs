@@ -14,7 +14,7 @@ import { goBack, list, preview, redo, show, undo } from "./lib/undo.mjs";
 
 // What to type to run this program, wherever it was started from.
 const ME = process.argv[1]?.endsWith("undothat.mjs") ? `node ${APP === HOME ? "~/.undothat/undothat.mjs" : path.relative(process.cwd(), process.argv[1]) || process.argv[1]}` : /[\\/]_npx[\\/]/.test(process.argv[1] ?? "") ? "npx github:Siddardha-CH/undothat" : "undothat";
-const say = (text) => text.replace(/\bundothat (?=(demo|live|heal|undo|redo|untangle|culprit|commits|autopilot|lost|why|trust|list|install)\b)/g, `${ME} `);
+const say = (text) => text.replace(/\bundothat (?=(demo|live|heal|undo|redo|untangle|culprit|commits|autopilot|lost|why|trust|list|install|uninstall)\b)/g, `${ME} `);
 
 const HELP = `UndoThat: undo any one thing your coding agent did, keep the rest.
 Run these as: ${ME} <command>
@@ -43,7 +43,7 @@ Run these as: ${ME} <command>
   story                                     a playable page of everything you asked for
 
   trust                                     use a history you copied from another computer
-  uninstall                                 remove it from this project`;
+  uninstall [--history]                     remove it from this project (and delete its history here)`;
 
 async function main([cmd, ...args]) {
   if (cmd === "hook") {
@@ -58,7 +58,7 @@ async function main([cmd, ...args]) {
   const run = {
     install: () => install(root(), args),
     trust: () => { Store.trust(root()); return "This history can be used here now."; },
-    uninstall: () => uninstall(root()),
+    uninstall: () => uninstall(root(), args.includes("--history")),
     list: () => list(new Store(root()), args.includes("--all")),
     show: () => show(new Store(root()), need()),
     culprit: () => culprit(new Store(root()), args.join(" ").trim() || fail('which command? Example: undothat culprit "npm test"')),

@@ -22,7 +22,7 @@ You need [Node](https://nodejs.org) 18 or newer and [git](https://git-scm.com) 2
 
 ## Use it in your project
 
-**What installing changes.** It adds hooks to `.claude/settings.local.json` (for Codex `.codex/hooks.json`, for Cursor `.cursor/hooks.json`) and a skill next to it, so your agent knows how to undo. It keeps its history in `.undothat/` and the program in `~/.undothat`. None of this shows up in your git commits. The program never updates itself. It prints this list when it is done, and `uninstall` takes the hooks and the skill out again.
+**What installing changes.** It adds hooks to `.claude/settings.local.json` (for Codex `.codex/hooks.json`, for Cursor `.cursor/hooks.json`) and a skill next to it, so your agent knows how to undo. It keeps its history in `.undothat/` and the program in `~/.undothat`. None of this shows up in your git commits. The program never updates itself. It prints this list when it is done. `uninstall` takes the hooks and the skill out again, and `uninstall --history` deletes the history too.
 
 In your project folder:
 
