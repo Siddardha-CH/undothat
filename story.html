@@ -57,7 +57,7 @@ dialog { width: min(780px, 92vw); max-height: 80vh; padding: 0; border: 1px soli
 #poster p { margin: 0; padding: 16px 28px; } #poster img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto 16px; } #poster label { margin-right: auto; align-self: center; }
 dialog pre { padding: 24px 28px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 62vh; } dialog div { display: flex; justify-content: flex-end; gap: 18px; padding: 10px 28px; border-top: 1px solid var(--rule); } dialog button { font-weight: 700; text-decoration: underline; padding: 8px 0; }
 #empty { margin: auto; max-width: 46ch; padding: 28px; font: 22px/1.35 var(--serif); }
-@media (max-width: 760px) { body { height: auto; min-height: 100dvh; } footer { position: sticky; bottom: 0; background: var(--paper); } main, .live main { display: block; } .ask { padding: 16px 20px; } #frames, pre { height: 62vh; } #stage { border-left: 0; border-top: 1px solid var(--rule); } header, #mix, #tools, #news { padding-left: 20px; padding-right: 20px; } #total { margin-left: 0; } #tape { height: 78px; } #tape button::before { inset: 39px 0 auto; } s.up { bottom: 39px; } s.dn { top: 40px; } #play { width: 72px; } }
+@media (max-width: 760px) { body { height: auto; min-height: 100dvh; } footer { position: sticky; bottom: 0; background: var(--paper); } main { display: block; } .live main { display: flex; flex-direction: column; } .live #stage { order: -1; } .live #total { display: none; } header { padding-top: 8px; padding-bottom: 8px; } #views { padding: 0 8px; } #views button { padding: 10px 8px; } .ask { padding: 16px 20px; } #frames, pre { height: 62vh; } .live #frames, .live pre { flex: none; height: 54vh; } .live:has(.flick) #stage { position: sticky; top: 0; z-index: 2; } .live:has(.flick) #frames { height: 36vh; } #stage { border-left: 0; border-top: 1px solid var(--rule); } header, #mix, #tools, #news { padding-left: 20px; padding-right: 20px; } #total { margin-left: 0; } #tape { height: 78px; } #tape button::before { inset: 39px 0 auto; } s.up { bottom: 39px; } s.dn { top: 40px; } #play { width: 72px; } }
 </style>
 <header><b id="name"></b><span id="lamps"></span><span id="total"></span></header>
 <div id="news" role="status" hidden></div>
@@ -78,8 +78,9 @@ const LIVE = !S, KEY = location.hash.slice(1);
 const $ = (id) => document.getElementById(id), n = (x, w) => `${x.toLocaleString()} ${w}${x === 1 ? "" : "s"}`;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, act, on) => { const b = el("button", text); b.type = "button"; b.onclick = act; if (on != null) b.setAttribute("aria-pressed", on); return b; };
-const api = (at, body) => fetch(`/api/${at}`, { headers: { "x-undothat": KEY }, ...(body && { method: "POST", body: JSON.stringify(body) }) });
-let at = 0, timer = null, view = "page", guilty = null, busy = false;
+const WEB = globalThis.DEMO; // the version on the website: no computer behind it, all answers worked out in advance
+const api = WEB?.api ?? ((at, body) => fetch(`/api/${at}`, { headers: { "x-undothat": KEY }, ...(body && { method: "POST", body: JSON.stringify(body) }) }));
+let at = 0, timer = null, view = WEB ? "xray" : "page", guilty = null, busy = false;
 const kept = new Set();
 
 function draw() {
@@ -166,9 +167,11 @@ async function flip(id, ...also) {
   switches(r.ok ? "" : `Request ${r.by ?? id} can't be switched off by itself${r.files ? `: newer work is built on it in ${r.files.join(", ")}` : ""}.`, r.along && [id, r.along]); look();
   $("ask").querySelector(`[data-id="${id}"]`)?.focus();
 }
+let keeping = false; // several undos in a row, with one message at the end
 async function keepMix() { // the newest first, the same order they were tried in
   const ids = [...off].sort((a, b) => b - a), said = [];
-  for (const id of ids) { const r = await run("undo", id); said.push(r?.text ?? ""); if (!r?.ok) return; off.delete(id); }
+  keeping = true;
+  try { for (const id of ids) { const r = await run("undo", id); said.push(r?.text ?? ""); if (!r?.ok) return; off.delete(id); } } finally { keeping = false; }
   switches(); look(); tell(`Kept. ${ids.length === 1 ? "That request is" : "Those requests are"} undone in your project. Each one can be brought back.\n\n${said.map((t) => t.split("\n")[0]).join("\n")}`);
 }
 
@@ -189,7 +192,7 @@ async function look() {
   if (box.children.length !== want.length || view === "compare" !== !!box.querySelector("figcaption")) box.replaceChildren(...want.map(([, label]) => { const f = el("figure"); if (label) f.append(el("figcaption", label)); const i = el("iframe"); i.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms"); i.title = label ?? "The page at this moment"; f.append(i); return f; }));
   if (view === "xray") lens(box.children[0], s.id); else leave();
   if (S.start) return want.forEach(([k, label], i) => app(box.children[i], "ab"[i], k, label));
-  want.forEach(([k, label], i) => { const f = box.children[i], src = `${S.views}${k}/${page.split("/").map(encodeURIComponent).join("/")}${view === "xray" ? "?xray" : ""}`; if (label) f.querySelector("figcaption").textContent = label; const frame = f.querySelector("iframe"); if (frame.dataset.src !== src) { frame.dataset.src = src; frame.src = src; } });
+  want.forEach(([k, label], i) => { const f = box.children[i], src = `${S.views}${k}/${page.split("/").map(encodeURIComponent).join("/")}${view === "xray" ? "?xray" : ""}`; if (label) f.querySelector("figcaption").textContent = label; const frame = f.querySelector("iframe"); if (frame.dataset.src !== src + S.version * !!WEB) { frame.dataset.src = src + S.version * !!WEB; if (WEB) WEB.show(frame, k, view === "xray"); else frame.src = src; } });
 }
 const offer = () => { const f = el("figure"), d = el("div", null, "wait offer"); d.append(el("p", "This project is an app, so it has to run before you can see it."), btn("Run my app", () => $("runapp").click())); f.append(d); return f; };
 // The user's own app, running in a copy that follows the timeline.
@@ -422,7 +425,7 @@ async function run(action, ...args) {
   if (action === "culprit" && guilty) { jump(guilty); const part = r.text.match(/--only (.+)$/m)?.[1].match(/"(?:[^"\\]|\\.)*"|\S+/g).map((f) => (f[0] === '"' ? JSON.parse(f) : f)); return tell(r.text, r.text.includes("PROVEN") ? (part ? "Undo only that change" : "Undo only that request") : null, () => run("undo", guilty, ...(part ?? []))); }
   if (action === "heal" && S.fix) return tell(r.text, "Take the fix", () => run("take"));
   if (action === "untangle" && S.fix?.undo) return tell(r.text, "Use it", () => run("take"));
-  if (view === "mix" && action === "undo" && r.ok) return r;
+  if (keeping && r.ok) return r;
   if (action === "undo" && /untangle \d+/.test(r.text)) return tell(r.text.replace(/Ask your agent[^]*$/, "An agent can take it apart in a separate copy, on your plan. You see the result before anything changes."), "Let an agent untangle it", () => run("untangle", args[0]));
   tell(r.text);
   return r;

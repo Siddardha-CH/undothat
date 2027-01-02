@@ -10,7 +10,7 @@ import { install, uninstall } from "./lib/install.mjs";
 import { live } from "./lib/live.mjs";
 import { hook } from "./lib/record.mjs";
 import { culprit, lost, remix, story, whatif, why } from "./lib/time.mjs";
-import { goBack, list, redo, show, undo } from "./lib/undo.mjs";
+import { goBack, list, preview, redo, show, undo } from "./lib/undo.mjs";
 
 // What to type to run this program, wherever it was started from.
 const ME = process.argv[1]?.endsWith("undothat.mjs") ? `node ${APP === HOME ? "~/.undothat/undothat.mjs" : path.relative(process.cwd(), process.argv[1]) || process.argv[1]}` : /[\\/]_npx[\\/]/.test(process.argv[1] ?? "") ? "npx github:Siddardha-CH/undothat" : "undothat";
@@ -24,6 +24,7 @@ Run these as: ${ME} <command>
   list [--all]                              what you asked for, and what changed
   show <number>                             the exact changes of one request
   undo <number> [--only <file> ...]         undo that request only, or just part of it
+  undo <number> --preview                   show what that would change, without doing it
   redo <number>                             bring back a request you undid
   back <number> [--before]                  the whole project as it was after (or before) it
 
@@ -74,7 +75,7 @@ async function main([cmd, ...args]) {
     untangle: () => untangle(new Store(root()), need()),
     heal: () => { const store = new Store(root()); return args[0] === "take" ? check(store, takeFix(store, args.includes("--agent"))) : heal(store, args.join(" ").trim()); },
     commits: () => commits(new Store(root()), args[0]),
-    undo: () => { const store = new Store(root()), o = args.indexOf("--only"); return check(store, undo(store, need(), args.includes("--agent"), o < 0 ? undefined : args.slice(o + 1).filter((a) => a !== "--agent"))); },
+    undo: () => { const store = new Store(root()), o = args.indexOf("--only"), only = o < 0 ? undefined : args.slice(o + 1).filter((a) => !/^--(agent|preview)$/.test(a)); return args.includes("--preview") ? preview(store, need(), only) : check(store, undo(store, need(), args.includes("--agent"), only)); },
   }[cmd];
   if (cmd && !run && !/^(-h|--help|help)$/.test(cmd)) fail(`unknown command "${cmd}".\n\n${HELP}`);
   console.log(run ? say(await run()) : HELP);

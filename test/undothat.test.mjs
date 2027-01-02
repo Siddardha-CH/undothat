@@ -703,3 +703,19 @@ test("a damaged list of requests is replaced by the copy before it, or explained
   for (const f of [list, `${list}.last`]) fs.writeFileSync(f, "");
   const r = p.cli("list"); assert.notEqual(r.code, 0); assert.match(r.out, /damaged/); assert.doesNotMatch(r.out, /at .*mjs/);
 });
+
+test("a preview shows exactly what the undo then does, and changes nothing", () => {
+  const p = project({ "a.txt": BASE }), before = () => [p.read("a.txt"), p.has("b.txt"), p.cli("list").out, p.git("status", "--short").stdout];
+  p.ask("loud", () => { p.write("a.txt", BASE.replace("one", "ONE")); p.write("b.txt", "b\n"); }); p.ask("more", () => p.write("a.txt", p.read("a.txt").replace("four", "FOUR")));
+  const was = before(), r = p.cli("undo", "1", "--preview"); assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /Nothing was changed yet/); assert.match(r.out, /-ONE[\s\S]*\+one/); assert.match(r.out, /b\.txt/); assert.match(r.out, /To do it: .*undo 1/); assert.deepEqual(before(), was);
+  assert.doesNotMatch(p.cli("undo", "1", "--preview", "--only", "a.txt").out, /b\.txt/); assert.deepEqual(before(), was);
+  p.cli("undo", "1"); assert.equal(p.read("a.txt"), BASE.replace("four", "FOUR")); assert.match(p.cli("undo", "1", "--preview").out, /already undone/);
+  p.ask("x", () => p.write("c.txt", "one\n")); p.ask("y", () => p.write("c.txt", "two\n")); assert.match(p.cli("undo", "4", "--preview").out, /built on it[\s\S]*Nothing was changed/); assert.equal(p.read("c.txt"), "two\n");
+});
+
+test("install says what it changed, and uninstall takes all of it out", () => {
+  const p = project({ "a.txt": "a\n" }), out = p.cli("install", "--claude").out;
+  const files = out.match(/Changed in this project: ([^(\n]+)/)[1].split(", ").map((f) => f.trim()); assert.ok(files.length >= 2); for (const f of files) assert.ok(p.has(f), f);
+  p.cli("uninstall"); for (const f of files) assert.ok(!p.has(f), f);
+});

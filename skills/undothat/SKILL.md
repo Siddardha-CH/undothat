@@ -12,6 +12,7 @@ Run commands from the project folder as `node "${CLAUDE_PLUGIN_ROOT}/undothat.mj
 | The user wants | Command |
 |---|---|
 | to undo one or more things | `list`, then `undo <number> --agent` for each, newest first |
+| to see what an undo would do first | `undo <number> --preview` |
 | to know what broke something | `culprit "<command>"` |
 | something undone back again | `redo <number> --agent`, with the number of the original request |
 | to find missing text or code | `lost "<exact text>"` |
@@ -22,7 +23,7 @@ Run commands from the project folder as `node "${CLAUDE_PLUGIN_ROOT}/undothat.mj
 | a broken check fixed safely | `heal`, then `heal take --agent` if they want it |
 | everything back as it was at some moment ("before we added X", "yesterday morning") | `list`, then `back <number> --agent`, or `back <number> --before --agent` for the moment before it |
 | clean git commits from past requests | `commits [branch]` |
-| to see and click through it all, run the app at an old moment, or make a time-lapse video | `live --background`, then give them the address. The buttons are "Run my app" and "Make a time-lapse" |
+| to see and click through it all, point at a part of the page to see which request made it ("who made this button?"), turn requests off and on, run the app at an old moment, or make a picture or time-lapse video | `live --background`, then give them the address. The buttons are "X-ray", "Switches", "Run my app" and "Time-lapse" |
 | a recap to look at or share | `story` |
 
 Run `list` before you choose any number: what you were told at the start of the chat is only the latest few. "Undo X" takes back X and keeps what came later. "Go back to before X" also takes away everything later, which `back` does in one step. Don't remove things by hand when a request can be undone.
