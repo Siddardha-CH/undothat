@@ -32,7 +32,13 @@ npx github:Siddardha-CH/undothat install
 
 Restart your agent and work as usual. Later, in any chat, say: *"undo the dark theme, keep the rest."*
 
-To read the code before you run it, or to stay on one version, [pick a release](https://github.com/Siddardha-CH/undothat/tags) and add its name, for example `npx github:Siddardha-CH/undothat#v0.12.0 install`.
+Prefer to read the code first? Download it, look through it, and run your own copy. It stays as it is until you change it:
+
+```bash
+git clone https://github.com/Siddardha-CH/undothat
+```
+
+Then, in your project folder, run `node <where you put it>/undothat/undothat.mjs install`. The same works with `demo`.
 
 | | Status |
 |---|---|
