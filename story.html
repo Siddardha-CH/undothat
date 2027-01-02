@@ -12,7 +12,7 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
 button, input, select { font: inherit; color: inherit; } button { background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--head); outline-offset: -2px; }
 header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; padding: 12px 28px; border-bottom: 1px solid var(--rule); color: var(--soft); }
-header b { color: var(--ink); overflow-wrap: anywhere; } #total { margin-left: auto; }
+header h1 { margin: 0; font: inherit; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; } #total { margin-left: auto; }
 .lamp::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--add); } .lamp.bad { color: var(--del); font-weight: 700; } .lamp.bad::before { background: var(--del); }
 #news { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 10px 28px; background: var(--head); color: #14211e; } #news button { font-weight: 700; text-decoration: underline; padding: 6px 0; }
 main { flex: 1; display: grid; grid-template-columns: minmax(280px, 5fr) 7fr; min-height: 0; } .live main { grid-template-columns: minmax(280px, 3fr) 7fr; }
@@ -59,7 +59,7 @@ dialog pre { padding: 24px 28px; white-space: pre-wrap; overflow-wrap: anywhere;
 #empty { margin: auto; max-width: 46ch; padding: 28px; font: 22px/1.35 var(--serif); }
 @media (max-width: 760px) { body { height: auto; min-height: 100dvh; } footer { position: sticky; bottom: 0; background: var(--paper); } main { display: block; } .live main { display: flex; flex-direction: column; } .live #stage { order: -1; } .live #total { display: none; } header { padding-top: 8px; padding-bottom: 8px; } #views { padding: 0 8px; } #views button { padding: 10px 8px; } .ask { padding: 16px 20px; } #frames, pre { height: 62vh; } .live #frames, .live pre { flex: none; height: 54vh; } .live:has(.flick) #stage { position: sticky; top: 0; z-index: 2; } .live:has(.flick) #frames { height: 36vh; } #stage { border-left: 0; border-top: 1px solid var(--rule); } header, #mix, #tools, #news { padding-left: 20px; padding-right: 20px; } #total { margin-left: 0; } #tape { height: 78px; } #tape button::before { inset: 39px 0 auto; } s.up { bottom: 39px; } s.dn { top: 40px; } #play { width: 72px; } }
 </style>
-<header><b id="name"></b><span id="lamps"></span><span id="total"></span></header>
+<header><h1 id="name"></h1><span id="lamps"></span><span id="total"></span></header>
 <div id="news" role="status" hidden></div>
 <main id="main"><section class="ask" id="ask" aria-live="polite"></section>
   <section id="stage"><div id="views" hidden><button id="vpage">Page</button><button id="vxray">X-ray</button><button id="vmix">Switches</button><button id="vcompare">Compare</button><button id="vcode">Code</button><select id="pages" aria-label="Which page"></select><input id="route" aria-label="Address in your app" value="/" hidden><button id="print" hidden>Save picture</button><button id="runapp">Run my app</button><button id="film">Time-lapse</button></div>
