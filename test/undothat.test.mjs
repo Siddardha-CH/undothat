@@ -771,7 +771,7 @@ test("the last of several agents, when interrupted, still gets the credit for it
 
 test("the story counts lines, also when a picture changed", () => {
   const p = project({}); p.ask("logo", () => { fs.writeFileSync(p.at("logo.png"), Buffer.from([0, 1, 2, 0])); p.write("a.txt", "1\n2\n"); });
-  p.cli("story"); const s = JSON.parse(p.read(".undothat/story.html").match(/let S = (\{.*?\});?\n/)[1]); assert.deepEqual([s.steps[0].add, s.steps[0].del], [2, 0]);
+  p.cli("story"); const s = JSON.parse(p.read(".undothat/story.html").match(/let S = (\{.*?\});?\r?\n/)[1]); assert.deepEqual([s.steps[0].add, s.steps[0].del], [2, 0]);
 });
 
 test("after a crash halfway, files the user has changed since are left alone", () => {
